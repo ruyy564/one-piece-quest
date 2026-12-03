@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QR-карточки квеста — Ван Пис</title>
+  <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../assets/css/qr-print.css" />
+</head>
+<body>
+  <header class="bar">
+    <div class="bar__top">
+      <h1 class="bar__title">QR-карточки квеста</h1>
+      <div class="bar__actions">
+        <label class="bar__check"><input type="checkbox" id="only-red" /> только красные понеглифы</label>
+        <button class="bar__btn" id="print" type="button">🖨 Печать</button>
+      </div>
+    </div>
+    <p class="bar__hint">
+      В QR записывается <code id="payload-example">OPQ:CODE</code>.
+      Чтобы QR открывал сайт сразу с кодом, впиши адрес в <code>STORY.meta.siteUrl</code> в
+      <code>assets/js/story.js</code>. Коды можно ввести и вручную — QR не обязателен.
+    </p>
+  </header>
+
+  <main id="cards" class="cards"></main>
+
+  <footer class="bar bar--bottom">
+    <p class="bar__hint">Печать: A4, поля 10 мм, фон включён. Две карточки на страницу.</p>
+  </footer>
+
+  <script src="../assets/js/story.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script src="qr-print.js"></script>
+</body>
+</html>
