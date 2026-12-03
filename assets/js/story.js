@@ -65,8 +65,7 @@ window.STORY = {
       title: 'Голос Короля Пиратов',
       lead: 'Тьма. Где-то плещет вода. Кто-то смеётся так, будто ему всё равно, что он давно мёртв.',
       videos: [
-        { id: 'roger', title: 'Речь Гол Д. Роджера', subtitle: 'Отрывок из аниме · русская озвучка', hint: 'assets/video/roger.mp4' },
-        { id: 'op1', title: 'Опенинг 1', subtitle: 'We Are! — с этого всё началось', hint: 'assets/video/op1.mp4' }
+        { id: 'roger', title: 'Речь Гол Д. Роджера', subtitle: 'Отрывок из аниме · русская озвучка', hint: 'assets/video/roger.mp4' }
       ],
       paragraphs: [
         '«Меня зовут Гол Д. Роджер. Когда-то весь мир называл меня Королём Пиратов.»',
