@@ -6,7 +6,11 @@ window.Store = (function () {
 
   const KEY = 'opq.progress.v1';
 
-  const scenes = window.STORY.scenes;
+  const scenes = window.STORY.scenes.slice().sort(function (a, b) {
+    const ao = a.order == null ? 99 : a.order;
+    const bo = b.order == null ? 99 : b.order;
+    return ao - bo;
+  });
   const stations = scenes.filter(function (s) { return s.kind === 'station'; });
   const finaleIndex = scenes.findIndex(function (s) { return s.kind === 'finale'; });
 

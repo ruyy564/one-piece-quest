@@ -9,7 +9,9 @@
   const printBtn = document.getElementById('print');
   const payloadExample = document.getElementById('payload-example');
 
-  const stations = window.STORY.scenes.filter(function (s) { return s.kind === 'station'; });
+  const stations = window.STORY.scenes
+    .filter(function (s) { return s.kind === 'station'; })
+    .sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
 
   function payloadFor(code) {
     const base = (window.STORY.meta.siteUrl || '').trim();
