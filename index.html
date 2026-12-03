@@ -17,12 +17,14 @@
   </div>
 
   <header id="hud" class="hud" hidden>
-    <div class="hud__row">
-      <span class="hud__chip" id="hud-friends" title="Друзья в команде">👥 <b>0/6</b></span>
-      <span class="hud__chip" id="hud-glyphs" title="Понеглифы">🗿 <b>0/6</b></span>
-      <span class="hud__chip hud__chip--red" id="hud-red" title="Красные понеглифы">🔴 <b>0/4</b></span>
+    <div class="hud__row hud__row--crew">
+      <img id="hud-logo" class="hud__logo" alt="" hidden />
+      <div id="hud-crew" class="hud__crew" aria-label="Команда"></div>
+      <span class="hud__crew-count" id="hud-crew-count">0/6</span>
     </div>
-    <div class="hud__row hud__row--second">
+    <div class="hud__row">
+      <span class="hud__chip hud__chip--glyphs" id="hud-glyphs" title="Понеглифы">🗿 <b>0/6</b></span>
+      <span class="hud__chip hud__chip--red" id="hud-red" title="Красные понеглифы">🔴 <b>0/4</b></span>
       <span class="hud__chip hud__chip--wide" id="hud-location" title="Текущая локация">📍 <b>—</b></span>
       <span class="hud__chip" id="hud-distance" title="Сколько осталось до Ван Писа">⛵ <b>—</b></span>
     </div>
@@ -50,6 +52,7 @@
   <noscript>Для квеста нужен JavaScript — включите его в браузере.</noscript>
 
   <script src="assets/js/story.js"></script>
+  <script src="assets/js/art.js"></script>
   <script src="assets/js/audio.js"></script>
   <script src="assets/js/state.js"></script>
   <script src="assets/js/qr.js"></script>

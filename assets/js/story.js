@@ -12,7 +12,45 @@ window.STORY = {
     siteUrl: '',
     // Место, где спрятан подарок. Впиши своё!
     laughTalePlace: 'в шкафу у входа',
-    finaleSignature: 'Гол Д. Роджер'
+    finaleSignature: 'Гол Д. Роджер',
+    // Ваши картинки из аниме вместо встроенных SVG:
+    // assets/img/crew/<id>.png, assets/img/location/<id>.jpg,
+    // assets/img/glyph/red.png, assets/img/flag.png
+    useCustomArt: false,
+    // Видео из assets/video/<id>.mp4 (речь Роджера, опенинги, финал)
+    videoEnabled: true,
+    // Оформление: карта на фоне и логотип (файлы в assets/img)
+    background: 'assets/img/map.jpg',
+    logo: 'assets/img/logo.png',
+
+    // Картинки локаций: подставляются в баннер главы вместо SVG
+    art: {
+      shebby: 'assets/img/location/shebby.jpg',
+      arlong: 'assets/img/location/arlong.jpg',
+      drum: 'assets/img/location/drum.webp',
+      ohara: 'assets/img/location/ohara.avif',
+      water7: 'assets/img/location/water7.webp',
+      syrup: 'assets/img/location/syrup.jpg',
+      laughtale: 'assets/img/location/laughtale.webp'
+    },
+
+    // WANTED-постер: нарезается на иконки героев.
+    // Порядок ячеек — слева направо, сверху вниз:
+    // Луфи, Зоро, Робин, Санджи, Фрэнки, Усопп, Нами, Чоппер
+    // Предпросмотр: tools/wanted.html
+    wanted: {
+      src: 'assets/img/wanted.jpg',
+      cols: 4,
+      rows: 2,
+      order: ['luffy', 'zoro', 'robin', 'sanji', 'franky', 'usopp', 'nami', 'chopper']
+    },
+
+    // Финальное поздравление
+    birthday: {
+      image: 'assets/img/congrats.jpg',
+      title: 'С днём рождения, капитан!',
+      text: 'Команда собрана, Ван Пис найден. Дальше — только море и ваши истории.'
+    }
   },
 
   scenes: [
@@ -25,6 +63,10 @@ window.STORY = {
       locationLabel: 'Начало пути',
       title: 'Голос Короля Пиратов',
       lead: 'Тьма. Где-то плещет вода. Кто-то смеётся так, будто ему всё равно, что он давно мёртв.',
+      videos: [
+        { id: 'roger', title: 'Речь Гол Д. Роджера', subtitle: 'Отрывок из аниме · русская озвучка', hint: 'assets/video/roger.mp4' },
+        { id: 'op1', title: 'Опенинг 1', subtitle: 'We Are! — с этого всё началось', hint: 'assets/video/op1.mp4' }
+      ],
       paragraphs: [
         '«Меня зовут Гол Д. Роджер. Когда-то весь мир называл меня Королём Пиратов.»',
         '«Я знал, что однажды кто-то придёт за моим сокровищем. Ты пришёл даже раньше, чем я рассчитывал.»',
@@ -52,6 +94,7 @@ window.STORY = {
       locationLabel: 'Подготовка к плаванию',
       title: 'Как стать Королём Пиратов',
       lead: 'Роджер не оставил инструкции. Но правила всё равно есть — просто записаны не на камне.',
+      ship: true,
       paragraphs: [
         'Твой путь — шесть островов. На каждом тебя ждёт человек, который станет частью команды. Он уже здесь, в этом доме, и он ждёт.',
         'Найдёшь друга — услышишь его историю, выполнишь задание и получишь QR-код. Только он откроет дорогу дальше. Без кода — никак, такова воля камня.'
@@ -72,7 +115,9 @@ window.STORY = {
       island: 'Шебби-Таун',
       place: 'коридор',
       locationLabel: 'Шебби-Таун · коридор',
-      crew: { friend: 'Костя', anime: 'Зоро', role: 'Мечник', emoji: '⚔️' },
+      art: 'shebby',
+      opening: { id: 'op-zoro', title: 'Опенинг арки', subtitle: 'We Are! · Шебби-Таун', hint: 'assets/video/op-zoro.mp4' },
+      crew: { friend: 'Костя', anime: 'Зоро', role: 'Мечник', emoji: '⚔️', icon: 'sword', color: '#3fa34d' },
       glyph: { kind: 'normal', title: 'Понеглиф Шебби-Тауна' },
       meet: {
         title: 'Человек, привязанный к стулу',
@@ -117,7 +162,9 @@ window.STORY = {
       island: 'Остров Арулонг',
       place: 'кухня',
       locationLabel: 'Остров Арулонг · кухня',
-      crew: { friend: 'Алина', anime: 'Нами', role: 'Навигатор', emoji: '🍊' },
+      art: 'arlong',
+      opening: { id: 'op-nami', title: 'Опенинг арки', subtitle: 'Believe · Остров Арулонг', hint: 'assets/video/op-nami.mp4' },
+      crew: { friend: 'Алина', anime: 'Нами', role: 'Навигатор', emoji: '🍊', icon: 'tangerine', color: '#e08c3c' },
       glyph: { kind: 'normal', title: 'Понеглиф Арулонга' },
       meet: {
         title: 'Навигатор, которая не верит словам',
@@ -161,7 +208,9 @@ window.STORY = {
       island: 'Остров Драм',
       place: 'спальня',
       locationLabel: 'Остров Драм · спальня',
-      crew: { friend: 'Максим', anime: 'Чоппер', role: 'Врач', emoji: '🩺' },
+      art: 'drum',
+      opening: { id: 'op-chopper', title: 'Опенинг арки', subtitle: 'Hikari e · Остров Драм', hint: 'assets/video/op-chopper.mp4' },
+      crew: { friend: 'Максим', anime: 'Чоппер', role: 'Врач', emoji: '🩺', icon: 'cross', color: '#d76b7a' },
       glyph: { kind: 'red', number: 1, title: 'Красный понеглиф №1' },
       meet: {
         title: 'Тот, кто прячется за диваном',
@@ -206,7 +255,9 @@ window.STORY = {
       island: 'Остров Охара',
       place: 'стол с книгами',
       locationLabel: 'Остров Охара · стол и книги',
-      crew: { friend: 'Лена', anime: 'Робин', role: 'Археолог', emoji: '📜' },
+      art: 'ohara',
+      opening: { id: 'op-robin', title: 'Опенинг арки', subtitle: 'Kokoro no Chizu · Охара', hint: 'assets/video/op-robin.mp4' },
+      crew: { friend: 'Лена', anime: 'Робин', role: 'Археолог', emoji: '📜', icon: 'book', color: '#7a8fd6' },
       glyph: { kind: 'red', number: 2, title: 'Красный понеглиф №2' },
       meet: {
         title: 'Женщина, которая уже всё прочитала',
@@ -251,7 +302,9 @@ window.STORY = {
       island: 'Ватер 7',
       place: 'гостиная',
       locationLabel: 'Ватер 7 · гостиная',
-      crew: { friend: 'Лёха', anime: 'Фрэнки', role: 'Кораблестроитель', emoji: '🔧' },
+      art: 'water7',
+      opening: { id: 'op-franky', title: 'Опенинг арки', subtitle: 'Brand New World · Ватер 7', hint: 'assets/video/op-franky.mp4' },
+      crew: { friend: 'Лёха', anime: 'Фрэнки', role: 'Кораблестроитель', emoji: '🔧', icon: 'wrench', color: '#4fb3c9' },
       glyph: { kind: 'red', number: 3, title: 'Красный понеглиф №3' },
       meet: {
         title: 'Киборг посреди гостиной',
@@ -296,7 +349,9 @@ window.STORY = {
       island: 'Остров Сироп',
       place: 'балкон',
       locationLabel: 'Остров Сироп · балкон',
-      crew: { friend: 'Настя', anime: 'Усопп', role: 'Снайпер', emoji: '🎯' },
+      art: 'syrup',
+      opening: { id: 'op-usopp', title: 'Опенинг арки', subtitle: 'We Are! · Остров Сироп', hint: 'assets/video/op-usopp.mp4' },
+      crew: { friend: 'Настя', anime: 'Усопп', role: 'Снайпер', emoji: '🎯', icon: 'sling', color: '#c9a24a' },
       glyph: { kind: 'red', number: 4, title: 'Красный понеглиф №4' },
       meet: {
         title: 'Храбрый воин моря (наверное)',
@@ -342,6 +397,7 @@ window.STORY = {
       locationLabel: 'Лаф Тейл',
       title: 'Последний остров',
       lead: 'Четыре красных понеглифа вспыхивают одновременно.',
+      video: { id: 'finale', title: 'Опенинг победы', subtitle: '1000-я серия · We Are!', hint: 'assets/video/finale.mp4' },
       paragraphs: [
         'Камни складываются в пазл, и на обороте проступает карта. Она ведёт не в море — она ведёт туда, где ты начал этот день.',
         'Команда стоит за твоей спиной. Зоро, Нами, Чоппер, Робин, Фрэнки, Усопп — все здесь.',

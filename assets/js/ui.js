@@ -60,21 +60,192 @@ window.UI = (function () {
     );
   }
 
+  /* ──────────────────────────── арт-хелперы ──────────────────────────── */
+
+  function artCrew(scene, done) {
+    if (window.STORY.meta.useCustomArt) {
+      return '<img class="art art--portrait" src="assets/img/crew/' + esc(scene.id) + '.png" ' +
+        'alt="' + esc(scene.crew.anime) + '" loading="lazy" />';
+    }
+    return window.Art.medallion(scene.crew.icon, { color: scene.crew.color, done: done !== false });
+  }
+
+  function artLocation(scene) {
+    const map = window.STORY.meta.art || {};
+    const src = scene.art ? map[scene.art] : '';
+    if (src) {
+      return (
+        '<img class="loc-banner__bg" src="' + esc(src) + '" alt="" aria-hidden="true" loading="lazy" />' +
+        '<img class="loc-banner__img" src="' + esc(src) + '" alt="' + esc(scene.island) + '" loading="lazy" />'
+      );
+    }
+    return window.Art.location(scene.art || 'shebby');
+  }
+
+  function artGlyph(scene) {
+    const red = scene.glyph && scene.glyph.kind === 'red';
+    if (window.STORY.meta.useCustomArt) {
+      const name = red ? 'red' : 'normal';
+      return '<img class="art art--glyph-img" src="assets/img/glyph/' + name + '.png" ' +
+        'alt="' + esc(scene.glyph.title) + '" loading="lazy" />';
+    }
+    return window.Art.glyph({ red: red });
+  }
+
+  function artFlag() {
+    if (window.STORY.meta.useCustomArt) {
+      return '<img class="art art--flag-img" src="assets/img/flag.png" alt="Пиратский флаг" />';
+    }
+    return window.Art.flag({ strawHat: true });
+  }
+
+  /** Логотип из assets/img (или нарисованный флаг, если файла нет). */
+  function artLogo() {
+    const src = window.STORY.meta.logo;
+    if (!src) return artFlag();
+    return '<img class="art art--logo" src="' + esc(src) + '" alt="' + esc(window.STORY.meta.title) + '" data-logo="1" />';
+  }
+
+  function hydrateBanner() {
+    els.screen.querySelectorAll('.loc-banner__img').forEach(function (img) {
+      const apply = function () {
+        const pic = img.closest('.loc-banner__pic');
+        if (!pic) return;
+        pic.classList.toggle('is-portrait', img.naturalHeight > img.naturalWidth * 1.05);
+      };
+      img.addEventListener('load', apply);
+      if (img.complete && img.naturalWidth) apply();
+    });
+  }
+
+  function hydrateLogo() {
+    els.screen.querySelectorAll('img[data-logo]').forEach(function (img) {
+      const swap = function () {
+        const holder = document.createElement('span');
+        holder.innerHTML = artFlag();
+        const node = holder.firstElementChild;
+        if (node && img.parentNode) img.parentNode.replaceChild(node, img);
+      };
+      img.addEventListener('error', swap);
+      if (img.complete && img.naturalWidth === 0) swap();
+    });
+  }
+
+  /* ───────────────────────── WANTED-постер ───────────────────────── */
+
+  function wantedConf() {
+    return window.STORY.meta.wanted || {};
+  }
+
+  function wantedIndex(scene) {
+    const order = wantedConf().order || [];
+    return order.indexOf(scene.id);
+  }
+
+  /** Позиция куска постера в inline-стиле: сетка cols × rows или точные ячейки cells. */
+  function wantedStyle(index) {
+    const w = wantedConf();
+    const cells = w.cells || null;
+
+    if (cells && cells[index]) {
+      const cell = cells[index];
+      const cw = Number(cell.w) || 100;
+      const ch = Number(cell.h) || 100;
+      return "background-image:url('" + w.src + "');" +
+        'background-size:' + (10000 / cw) + '% ' + (10000 / ch) + '%;' +
+        'background-position:' + (-(Number(cell.x) || 0) / cw * 100) + '% ' + (-(Number(cell.y) || 0) / ch * 100) + '%';
+    }
+
+    const cols = Math.max(1, w.cols || 3);
+    const rows = Math.max(1, w.rows || 2);
+    const col = index % cols;
+    const row = Math.floor(index / cols);
+    const posX = cols > 1 ? (col / (cols - 1)) * 100 : 0;
+    const posY = rows > 1 ? (row / (rows - 1)) * 100 : 0;
+    return "background-image:url('" + w.src + "');background-size:" + (cols * 100) + '% ' + (rows * 100) +
+      '%;background-position:' + posX + '% ' + posY + '%';
+  }
+
+  function wantedPiece(scene, done) {
+    const w = wantedConf();
+    const idx = wantedIndex(scene);
+    if (!w.src || idx < 0) return artCrew(scene, done);
+    return '<span class="wanted-piece' + (done ? '' : ' is-locked') + '" style="' + wantedStyle(idx) +
+      '" aria-hidden="true"></span>';
+  }
+
+  /** Крупный портрет в рамке WANTED для сцены встречи. */
+  function wantedFrame(scene) {
+    const idx = wantedIndex(scene);
+    if (idx < 0) {
+      return '<div class="wanted wanted--svg"><div class="wanted__pic">' + artCrew(scene, true) + '</div></div>';
+    }
+    return (
+      '<figure class="wanted">' +
+        '<span class="wanted__label">WANTED</span>' +
+        '<span class="wanted__pic" style="' + wantedStyle(idx) + '" aria-hidden="true"></span>' +
+      '</figure>'
+    );
+  }
+
+  function finaleImage() {
+    const src = (window.STORY.meta.art || {}).laughtale;
+    if (!src) return '';
+    return '<img class="finale-picture__img" src="' + esc(src) + '" alt="Лаф Тейл" loading="lazy" />';
+  }
+
+  function birthdayBlock() {
+    const b = window.STORY.meta.birthday;
+    if (!b) return '';
+    const img = b.image
+      ? '<img class="birthday__img" src="' + esc(b.image) + '" alt="' + esc(b.title || 'С днём рождения') + '" loading="lazy" />'
+      : '';
+    const title = b.title ? '<b class="birthday__title">' + esc(b.title) + '</b>' : '';
+    const text = b.text ? '<p class="birthday__text">' + esc(b.text) + '</p>' : '';
+    if (!img && !title && !text) return '';
+    return '<div class="birthday">' + img + '<div class="birthday__body">' + title + text + '</div></div>';
+  }
+
+  function locationBanner(scene) {
+    if (!scene.art) return '';
+    return (
+      '<figure class="loc-banner">' +
+        '<div class="loc-banner__pic">' + artLocation(scene) + '</div>' +
+        '<figcaption class="loc-banner__cap">' +
+          '<span class="loc-banner__chapter">' + esc(scene.chapter) + '</span>' +
+          '<b class="loc-banner__name">' + esc(scene.island) + '</b>' +
+          '<span class="loc-banner__place">' + esc(scene.place) + '</span>' +
+        '</figcaption>' +
+      '</figure>'
+    );
+  }
+
   /* ───────────────────────────────── HUD ───────────────────────────────── */
 
   function renderHud() {
     const p = Store.progress();
     const scene = Store.currentScene();
-    const hide = scene && scene.kind === 'prologue';
+    const hide = !scene || scene.kind === 'prologue';
 
     els.hud.hidden = !!hide;
     document.body.classList.toggle('no-hud', !!hide);
     if (hide) return;
 
-    els.friends.innerHTML = '👥 <b>' + p.friends + '/' + p.totalFriends + '</b>';
+    els.crew.innerHTML = Store.stations.map(function (s) {
+      const done = Store.isCollected(s.id);
+      return (
+        '<span class="hud__medal' + (done ? ' is-done' : '') + '" title="' +
+          esc(s.crew.anime) + ' · ' + esc(s.crew.friend) + (done ? ' — в команде' : ' — ещё не найден') + '">' +
+          wantedPiece(s, done) +
+        '</span>'
+      );
+    }).join('');
+    els.crewCount.textContent = p.friends + '/' + p.totalFriends;
+
     els.glyphs.innerHTML = '🗿 <b>' + p.glyphs + '/' + p.totalGlyphs + '</b>';
     els.red.innerHTML = red + ' <b>' + p.red + '/' + p.totalRed + '</b>';
-    els.location.innerHTML = '📍 <b>' + esc(p.locationLabel) + '</b>';
+    els.location.innerHTML = '📍 <b class="hud__loc-full">' + esc(p.locationLabel) + '</b>' +
+      '<b class="hud__loc-short">' + esc(scene.island) + '</b>';
     els.distance.innerHTML = '⛵ <b>' + (p.remaining ? p.remaining + ' до Ван Писа' : 'Ван Пис рядом') + '</b>';
     els.bar.style.width = Math.round((p.friends / Math.max(1, p.totalFriends)) * 100) + '%';
     els.red.classList.toggle('is-full', p.red === p.totalRed);
@@ -86,6 +257,7 @@ window.UI = (function () {
     return (
       '<article class="scene scene--prologue">' +
         chapterHead(scene) +
+        '<div class="hero-logo">' + artLogo() + '</div>' +
         '<h1 class="scene__title">' + esc(scene.title) + '</h1>' +
         '<p class="scene__lead">' + esc(scene.lead) + '</p>' +
         quoteBlock(scene.quote) +
@@ -106,6 +278,10 @@ window.UI = (function () {
     return (
       '<article class="scene scene--brief">' +
         chapterHead(scene) +
+        '<div class="brief-art">' +
+          '<div class="brief-art__ship">' + window.Art.ship() + '</div>' +
+          '<div class="brief-art__compass">' + window.Art.compass() + '</div>' +
+        '</div>' +
         '<h1 class="scene__title">' + esc(scene.title) + '</h1>' +
         '<p class="scene__lead">' + esc(scene.lead) + '</p>' +
         '<div class="scene__text">' + paragraphs(scene.paragraphs) + '</div>' +
@@ -125,16 +301,25 @@ window.UI = (function () {
     );
   }
 
-  function stationMeet(scene) {
+  function crewHero(scene) {
     const crew = scene.crew;
     return (
-      '<article class="scene scene--station">' +
-        chapterHead(scene) +
-        '<div class="crew-badge">' +
-          '<span class="crew-badge__emoji">' + esc(crew.emoji) + '</span>' +
-          '<span class="crew-badge__who">' + esc(crew.friend) + '</span>' +
-          '<span class="crew-badge__role">' + esc(crew.anime) + ' · ' + esc(crew.role) + '</span>' +
+      '<div class="crew-hero">' +
+        '<div class="crew-hero__wanted">' + wantedFrame(scene) + '</div>' +
+        '<div class="crew-hero__text">' +
+          '<span class="crew-hero__who">играет ' + esc(crew.friend) + '</span>' +
+          '<b class="crew-hero__anime">' + esc(crew.anime) + '</b>' +
+          '<span class="crew-hero__role">' + esc(crew.role) + '</span>' +
         '</div>' +
+      '</div>'
+    );
+  }
+
+  function stationMeet(scene) {
+    return (
+      '<article class="scene scene--station">' +
+        locationBanner(scene) +
+        crewHero(scene) +
         '<h1 class="scene__title">' + esc(scene.meet.title) + '</h1>' +
         '<div class="scene__text">' + paragraphs(scene.meet.paragraphs) + '</div>' +
         quoteBlock(scene.meet.quote, scene.meet.quoteAuthor) +
@@ -171,7 +356,7 @@ window.UI = (function () {
     const isRed = glyph.kind === 'red';
     return (
       '<div class="glyph ' + (isRed ? 'glyph--red' : 'glyph--normal') + '">' +
-        '<div class="glyph__stone">' + (isRed ? '🔴' : '🗿') + '</div>' +
+        '<div class="glyph__stone">' + artGlyph(scene) + '</div>' +
         '<div class="glyph__info">' +
           '<span class="glyph__label">Понеглиф получен</span>' +
           '<b class="glyph__title">' + esc(glyph.title || 'Понеглиф') + '</b>' +
@@ -184,7 +369,6 @@ window.UI = (function () {
   }
 
   function stationReward(scene) {
-    const crew = scene.crew;
     return (
       '<article class="scene scene--reward">' +
         chapterHead(scene) +
@@ -193,10 +377,10 @@ window.UI = (function () {
         '<div class="scene__text">' + paragraphs(scene.reward.paragraphs) + '</div>' +
         (scene.reward.line ? '<p class="scene__line">' + esc(scene.reward.line) + '</p>' : '') +
         '<div class="crew-card">' +
-          '<span class="crew-card__emoji">' + esc(crew.emoji) + '</span>' +
+          '<span class="crew-card__medal">' + wantedPiece(scene, true) + '</span>' +
           '<div class="crew-card__text">' +
-            '<b class="crew-card__name">' + esc(crew.anime) + '</b>' +
-            '<span class="crew-card__sub">' + esc(crew.role) + ' · играет ' + esc(crew.friend) + '</span>' +
+            '<b class="crew-card__name">' + esc(scene.crew.anime) + '</b>' +
+            '<span class="crew-card__sub">' + esc(scene.crew.role) + ' · играет ' + esc(scene.crew.friend) + '</span>' +
           '</div>' +
           '<span class="crew-card__check">в команде</span>' +
         '</div>' +
@@ -209,9 +393,17 @@ window.UI = (function () {
 
   function finale(scene, stage) {
     if (stage === 'reward') {
+      const picture = finaleImage();
       return (
         '<article class="scene scene--finale scene--finale-done">' +
           chapterHead(scene) +
+          '<div class="finale-logo">' + artLogo() + '</div>' +
+          (picture
+            ? '<figure class="finale-picture">' + picture + '</figure>'
+            : '<div class="finale-treasure">' +
+                '<div class="finale-treasure__map">' + window.Art.map() + '</div>' +
+                '<div class="finale-treasure__chest">' + window.Art.chest() + '</div>' +
+              '</div>') +
           '<h1 class="scene__title">' + esc(scene.after.title) + '</h1>' +
           '<div class="scene__text">' + paragraphs(scene.after.paragraphs) + '</div>' +
           '<div class="laugh-tale">' +
@@ -219,6 +411,7 @@ window.UI = (function () {
             '<b class="laugh-tale__place">' + esc(STORY.meta.laughTalePlace) + '</b>' +
           '</div>' +
           '<div class="scene__text"><p>А теперь — за подарком. И не забудь забрать команду с собой.</p></div>' +
+          birthdayBlock() +
           '<div class="scene__actions">' +
             '<button class="btn btn--ghost" data-action="open-menu" type="button">Меню организатора</button>' +
           '</div>' +
@@ -229,6 +422,7 @@ window.UI = (function () {
     return (
       '<article class="scene scene--finale">' +
         chapterHead(scene) +
+        '<div class="finale-map">' + window.Art.map() + '</div>' +
         '<h1 class="scene__title">' + esc(scene.title) + '</h1>' +
         '<p class="scene__lead">' + esc(scene.lead) + '</p>' +
         '<div class="scene__text">' + paragraphs(scene.paragraphs) + '</div>' +
@@ -245,9 +439,24 @@ window.UI = (function () {
   }
 
   function renderScene() {
+    pendingCinema = null;
     const scene = Store.currentScene();
     const stage = Store.state.stage;
     if (!scene) return '';
+
+    if (stage === 'intro') {
+      const list = introPlaylist(scene);
+      if (list.length) {
+        pendingCinema = { list: list, afterStage: scene.kind === 'prologue' ? 'story' : 'meet' };
+        return cinemaScreen(scene, list);
+      }
+    }
+
+    if (scene.kind === 'finale' && stage === 'cinema' && scene.video) {
+      pendingCinema = { list: [scene.video], afterStage: 'reward' };
+      return cinemaScreen(scene, [scene.video]);
+    }
+
     if (scene.kind === 'prologue') return prologue(scene);
     if (scene.kind === 'brief') return brief(scene);
     if (scene.kind === 'finale') return finale(scene, stage === 'reward' ? 'reward' : 'meet');
@@ -258,9 +467,17 @@ window.UI = (function () {
 
   function render() {
     els.screen.innerHTML = renderScene();
+    hydrateLogo();
+    hydrateBanner();
     renderHud();
     document.body.dataset.scene = (Store.currentScene() || {}).kind || '';
     window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    if (pendingCinema) {
+      const pending = pendingCinema;
+      pendingCinema = null;
+      Cinema.mount(pending.list, pending.afterStage);
+    }
   }
 
   /* ───────────────────────────── модалки/тосты ───────────────────────────── */
@@ -410,7 +627,187 @@ window.UI = (function () {
     });
   }
 
-  /* ─────────────────────────── меню организатора ─────────────────────────── */
+  /* ─────────────────────────────── кинотеатр ─────────────────────────────── */
+
+  let pendingCinema = null;
+
+  function introPlaylist(scene) {
+    if (!window.STORY.meta.videoEnabled) return [];
+    if (scene.kind === 'prologue') {
+      return (scene.videos || []).filter(function (v) { return !Store.isWatched(v.id); });
+    }
+    if (scene.kind === 'station' && scene.opening) {
+      return [scene.opening];
+    }
+    return [];
+  }
+
+  function videoSrc(item) {
+    if (!item) return '';
+    return item.src || ('assets/video/' + item.id + '.mp4');
+  }
+
+  function cinemaScreen(scene, list) {
+    const first = list[0] || {};
+    return (
+      '<article class="scene scene--cinema">' +
+        chapterHead(scene) +
+        '<div class="cinema" id="cinema">' +
+          '<div class="cinema__screen">' +
+            '<video id="cinema-video" class="cinema__video" playsinline preload="metadata"></video>' +
+            '<div class="cinema__fallback" id="cinema-fallback" hidden>' +
+              '<div class="cinema__fallback-art">' + window.Art.ship() + '</div>' +
+              '<p class="cinema__fallback-title">Видео пока не добавлено</p>' +
+              '<code class="cinema__path" id="cinema-path">' + esc(videoSrc(first)) + '</code>' +
+              '<p class="cinema__fallback-hint">Положи файл по этому пути — и он появится здесь.</p>' +
+            '</div>' +
+            '<button class="cinema__play" id="cinema-play" type="button">▶ Смотреть</button>' +
+          '</div>' +
+          '<div class="cinema__meta">' +
+            '<span class="cinema__step" id="cinema-step">1 / ' + list.length + '</span>' +
+            '<b class="cinema__title" id="cinema-title">' + esc(first.title || '') + '</b>' +
+            '<span class="cinema__sub" id="cinema-sub">' + esc(first.subtitle || '') + '</span>' +
+          '</div>' +
+          '<div class="cinema__actions">' +
+            '<button class="btn btn--primary" data-action="cinema-next" type="button">Продолжить</button>' +
+            '<button class="btn btn--ghost" data-action="cinema-skip" type="button">Пропустить видео</button>' +
+          '</div>' +
+        '</div>' +
+      '</article>'
+    );
+  }
+
+  const Cinema = (function () {
+    let list = [];
+    let index = 0;
+    let afterStage = 'story';
+    let video = null;
+    let playBtn = null;
+    let fallback = null;
+
+    function item() {
+      return list[index] || null;
+    }
+
+    function setMeta() {
+      const current = item() || {};
+      const title = document.getElementById('cinema-title');
+      const sub = document.getElementById('cinema-sub');
+      const step = document.getElementById('cinema-step');
+      const path = document.getElementById('cinema-path');
+      if (title) title.textContent = current.title || '';
+      if (sub) sub.textContent = current.subtitle || '';
+      if (step) step.textContent = (index + 1) + ' / ' + list.length;
+      if (path) path.textContent = videoSrc(current);
+    }
+
+    function showFallback() {
+      if (fallback) fallback.hidden = false;
+      if (video) video.classList.add('is-hidden');
+      if (playBtn) playBtn.hidden = true;
+    }
+
+    function hideFallback() {
+      if (fallback) fallback.hidden = true;
+      if (video) video.classList.remove('is-hidden');
+    }
+
+    function exists(src) {
+      if (!src || src.indexOf('data:') === 0) return Promise.resolve(!!src);
+      return fetch(src, { method: 'HEAD' })
+        .then(function (res) { return res.ok; })
+        .catch(function () { return false; });
+    }
+
+    let loadToken = 0;
+
+    function load() {
+      const current = item();
+      if (!current || !video) return;
+      const token = ++loadToken;
+      hideFallback();
+      setMeta();
+      if (playBtn) playBtn.hidden = false;
+
+      const src = videoSrc(current);
+      exists(src).then(function (ok) {
+        if (token !== loadToken) return;
+        if (!ok) {
+          showFallback();
+          return;
+        }
+        video.src = src;
+        video.load();
+        const attempt = video.play();
+        if (attempt && attempt.catch) {
+          attempt.catch(function () {
+            if (playBtn) playBtn.hidden = false;
+          });
+        }
+      });
+    }
+
+    function next() {
+      if (index < list.length - 1) {
+        index += 1;
+        load();
+      } else {
+        finish();
+      }
+    }
+
+    function finish() {
+      list.forEach(function (v) { Store.markWatched(v.id); });
+      Store.setStage(afterStage);
+      try { window.Sound.success(); } catch (err) {}
+      render();
+    }
+
+    function loadNext() {
+      if (index < list.length - 1) {
+        index += 1;
+        load();
+        return true;
+      }
+      return false;
+    }
+
+    function mount(items, stageAfter) {
+      list = items || [];
+      index = 0;
+      afterStage = stageAfter || 'story';
+      video = document.getElementById('cinema-video');
+      playBtn = document.getElementById('cinema-play');
+      fallback = document.getElementById('cinema-fallback');
+      if (!video || !list.length) return;
+
+      video.addEventListener('ended', function () {
+        if (!loadNext()) finish();
+      });
+      video.addEventListener('error', showFallback);
+      video.addEventListener('playing', function () {
+        if (playBtn) playBtn.hidden = true;
+      });
+
+      if (playBtn) {
+        playBtn.addEventListener('click', function () {
+          hideFallback();
+          const attempt = video.play();
+          if (attempt && attempt.catch) attempt.catch(showFallback);
+        });
+      }
+
+      load();
+    }
+
+    return {
+      mount: mount,
+      nextVideo: function () { next(); },
+      skip: function () { finish(); },
+      get mounted() { return !!video; }
+    };
+  })();
+
 
   function openMenu() {
     const scene = Store.currentScene();
@@ -467,7 +864,9 @@ window.UI = (function () {
   function init() {
     els = {
       hud: document.getElementById('hud'),
-      friends: document.getElementById('hud-friends'),
+      logo: document.getElementById('hud-logo'),
+      crew: document.getElementById('hud-crew'),
+      crewCount: document.getElementById('hud-crew-count'),
       glyphs: document.getElementById('hud-glyphs'),
       red: document.getElementById('hud-red'),
       location: document.getElementById('hud-location'),
@@ -478,6 +877,16 @@ window.UI = (function () {
       modalBody: document.getElementById('modal-body'),
       toast: document.getElementById('toast')
     };
+
+    if (els.logo) {
+      if (window.STORY.meta.logo) {
+        els.logo.src = window.STORY.meta.logo;
+        els.logo.hidden = false;
+      } else {
+        els.logo.hidden = true;
+      }
+    }
+
     render();
   }
 
@@ -491,6 +900,8 @@ window.UI = (function () {
     openMenu: openMenu,
     stopScanner: stopScanner,
     confetti: confetti,
+    cinemaNext: function () { Cinema.nextVideo(); },
+    cinemaSkip: function () { Cinema.skip(); },
     setCodeHandler: function (fn) { codeHandler = fn; }
   };
 })();

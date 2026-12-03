@@ -14,9 +14,10 @@ window.Store = (function () {
     return {
       v: 1,
       sceneIndex: 0,
-      stage: 'meet',
+      stage: 'intro',
       collected: [],
       codes: [],
+      watched: [],
       startedAt: Date.now(),
       finished: false
     };
@@ -75,6 +76,34 @@ window.Store = (function () {
 
   function isCollected(id) {
     return data.collected.indexOf(id) !== -1;
+  }
+
+  function isWatched(id) {
+    return data.watched.indexOf(id) !== -1;
+  }
+
+  function markWatched(id) {
+    if (!id || isWatched(id)) return;
+    data.watched.push(id);
+    save();
+  }
+
+  /**
+   * Какая стадия должна открыться для сцены:
+   * intro — есть видео (речь Роджера / опенинг арки), story — пролог без видео, meet — обычная сцена.
+   */
+  function stageFor(scene) {
+    if (!scene) return 'meet';
+    if (!window.STORY.meta.videoEnabled) return scene.kind === 'prologue' ? 'story' : 'meet';
+
+    if (scene.kind === 'prologue') {
+      const list = scene.videos || [];
+      return list.some(function (v) { return !isWatched(v.id); }) ? 'intro' : 'story';
+    }
+    if (scene.kind === 'station' && scene.opening && !isWatched(scene.opening.id)) {
+      return 'intro';
+    }
+    return 'meet';
   }
 
   function currentScene() {
@@ -141,7 +170,7 @@ window.Store = (function () {
   function next() {
     if (data.sceneIndex < scenes.length - 1) {
       data.sceneIndex += 1;
-      data.stage = 'meet';
+      data.stage = stageFor(currentScene());
       if (lastScene()) data.finished = true;
       save();
     }
@@ -188,6 +217,9 @@ window.Store = (function () {
     normalize: normalize,
     findSceneByCode: findSceneByCode,
     isCollected: isCollected,
+    isWatched: isWatched,
+    markWatched: markWatched,
+    stageFor: stageFor,
     setStage: setStage,
     next: next,
     skipCurrent: skipCurrent,

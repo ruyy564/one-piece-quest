@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WANTED-постер: предпросмотр нарезки</title>
+  <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml" />
+  <style>
+    :root { --gold: #e0b657; --ink: #071019; --red: #e2574c; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 24px 18px 60px;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      color: #e9e2d2;
+      background: radial-gradient(900px 500px at 50% -10%, #1c3e58, #050b11 70%);
+    }
+    h1 { margin: 0 0 6px; font-family: Georgia, serif; font-size: 22px; }
+    .hint { margin: 0 0 18px; font-size: 13.5px; color: #9fb0bb; max-width: 760px; }
+    .panel {
+      max-width: 900px; margin: 0 auto 18px; padding: 14px 16px;
+      background: rgba(12, 26, 37, .8); border: 1px solid rgba(224, 182, 87, .25); border-radius: 14px;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+    label { font-size: 14px; color: #cfd8dd; display: inline-flex; gap: 8px; align-items: center; }
+    input[type="number"] {
+      width: 72px; padding: 7px 9px; font-size: 15px; color: #f2e6cf;
+      background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.18); border-radius: 8px;
+    }
+    input[type="checkbox"] { width: 17px; height: 17px; accent-color: #e0b657; }
+    button {
+      padding: 9px 16px; font-size: 14px; font-weight: 600; cursor: pointer;
+      color: #1a1204; background: linear-gradient(180deg, #f0cd7f, var(--gold));
+      border: 0; border-radius: 999px;
+    }
+    code { padding: 2px 6px; font-size: 12.5px; background: rgba(0,0,0,.4); border-radius: 5px; color: var(--gold); }
+
+    .poster { position: relative; max-width: 900px; margin: 0 auto 22px; border-radius: 12px; overflow: hidden; box-shadow: 0 18px 40px rgba(0,0,0,.6); }
+    .poster img { display: block; width: 100%; height: auto; }
+    .grid { position: absolute; inset: 0; pointer-events: none; transition: opacity .2s; }
+    .grid.off { opacity: 0; }
+
+    .cells { max-width: 900px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px; }
+    .cell { margin: 0; background: rgba(12,26,37,.8); border: 1px solid rgba(224,182,87,.25); border-radius: 12px; padding: 10px; }
+    .cell__pic {
+      aspect-ratio: 1 / 1; border-radius: 8px; background-color: #1b2833;
+      background-repeat: no-repeat; border: 1px solid rgba(255,255,255,.12);
+    }
+    .cell__name { display: block; margin-top: 8px; font-family: Georgia, serif; font-size: 16px; color: #f2e6cf; }
+    .cell__sub { display: block; font-size: 12px; color: #9fb0bb; }
+    .cell__idx { font-size: 11px; color: var(--red); letter-spacing: .1em; }
+  </style>
+</head>
+<body>
+  <h1>WANTED-постер: предпросмотр нарезки</h1>
+  <p class="hint">
+    Настрой сетку так, чтобы в каждой ячейке был ровно один персонаж. Номера ячеек идут по порядку из
+    <code>meta.wanted.order</code>, слева направо, сверху вниз. Готовые значения перенеси в
+    <code>assets/js/story.js</code>.
+  </p>
+
+  <div class="panel">
+    <div class="row">
+      <label>Колонок <input id="cols" type="number" min="1" max="12" value="3" /></label>
+      <label>Рядов <input id="rows" type="number" min="1" max="12" value="2" /></label>
+      <label><input id="show-grid" type="checkbox" checked /> Сетка</label>
+      <button id="apply" type="button">Обновить</button>
+    </div>
+    <p class="hint" id="code"></p>
+  </div>
+
+  <div class="poster">
+    <img id="poster" alt="WANTED" />
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <div class="cells" id="cells"></div>
+
+  <script src="../assets/js/story.js"></script>
+  <script src="wanted.js"></script>
+</body>
+</html>

@@ -71,10 +71,26 @@
 
     'finale-open': function () {
       click();
+      const scene = window.Store.currentScene();
+      if (scene && scene.video && window.STORY.meta.videoEnabled) {
+        window.Store.setStage('cinema');
+        window.UI.render();
+        return;
+      }
       window.Store.setStage('reward');
       window.UI.render();
       window.UI.confetti();
       try { window.Sound.epic(); } catch (err) {}
+    },
+
+    'cinema-next': function () {
+      click();
+      window.UI.cinemaNext();
+    },
+
+    'cinema-skip': function () {
+      click();
+      window.UI.cinemaSkip();
     },
 
     'open-menu': function () {
@@ -137,7 +153,21 @@
     }
   }
 
+  /** Фон сайта из assets/img (путь задаётся в story.js → meta.background). */
+  function applyTheme() {
+    const bg = window.STORY.meta.background;
+    if (!bg) return;
+    let url = bg;
+    try {
+      url = new URL(bg, window.location.href).href;
+    } catch (err) {
+      /* оставляем как есть */
+    }
+    document.documentElement.style.setProperty('--site-bg', 'url("' + url + '")');
+  }
+
   function start() {
+    applyTheme();
     window.UI.init();
     window.UI.setCodeHandler(handleCode);
 
