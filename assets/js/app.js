@@ -28,7 +28,8 @@
 
       window.UI.render();
       const isRed = result.scene.glyph && result.scene.glyph.kind === 'red';
-      window.UI.toast(isRed ? '🔴 Красный понеглиф получен!' : 'Друг в команде!', 'success');
+      const name = result.scene.crew ? result.scene.crew.anime : 'Друг';
+      window.UI.toast((isRed ? '🔴 Красный понеглиф! ' : '') + name + ' присоединился к команде!', 'success');
       return true;
     }
 
@@ -62,7 +63,7 @@
       '<div class="penalty">' +
         '<b class="penalty__title">' + (title || 'Провал') + '</b>' +
         (hint ? '<p class="penalty__text">Подсказка: ' + hint + '</p>' : '') +
-        '<p class="penalty__text"><b>Фант:</b> ' + fant + '</p>' +
+        '<p class="penalty__text"><b>Штраф:</b> ' + fant + '</p>' +
         '<div class="penalty__actions">' +
           '<button class="btn btn--primary" type="button" data-action="close-modal">Принять</button>' +
         '</div>' +
@@ -132,7 +133,7 @@
       window.UI.render();
 
       if ((option.trust || 0) > 0) window.UI.toast('Доверие команды выросло', 'success');
-      else if ((option.trust || 0) < 0) window.UI.toast('Доверие просело — будет фант', 'error');
+      else if ((option.trust || 0) < 0) window.UI.toast('Доверие просело — будет штраф', 'error');
     },
 
     'to-puzzle': function () {
@@ -156,6 +157,8 @@
         window.Store.patch({ puzzleSolved: solved, puzzleIndex: solved });
         if (solved >= puzzle.questions.length && puzzle.fragment) {
           window.Store.addCoord(puzzle.fragment);
+          if (puzzle.extra) window.Store.addCoord(puzzle.extra);
+          if (puzzle.extra2) window.Store.addCoord(puzzle.extra2);
         }
         try { window.Sound.success(); } catch (err) {}
         window.UI.render();
@@ -220,6 +223,21 @@
     'open-menu': function () {
       click();
       window.UI.openMenu();
+    },
+
+    'open-handouts': function () {
+      click();
+      window.UI.openHandouts();
+    },
+
+    'print-handouts': function () {
+      click();
+      window.UI.printHandouts();
+    },
+
+    'download-handouts': function () {
+      click();
+      window.UI.downloadHandouts();
     },
 
     'close-modal': function () {

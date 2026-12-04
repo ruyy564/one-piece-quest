@@ -46,6 +46,7 @@ window.Store = (function () {
       if (!saved || saved.v !== 1) return fresh();
       const data = Object.assign(fresh(), saved);
       migrate(data);
+      addMissingCoords(data);
       return data;
     } catch (err) {
       return fresh();
@@ -76,6 +77,26 @@ window.Store = (function () {
     let guard = 0;
     while (idx < scenes.length - 1 && guard++ < scenes.length && passed(scenes[idx])) idx++;
     data.sceneIndex = idx;
+  }
+
+  /**
+   * Досыпает руны за уже собранные красные понеглифы.
+   * Нужно для старых сохранений (когда за станцию давали одну руну) и для пропущенных станций.
+   */
+  function addMissingCoords(target) {
+    const stations = (window.QUEST && window.QUEST.stations) || {};
+    let changed = false;
+    (target.collected || []).forEach(function (id) {
+      const q = stations[id];
+      if (!q || !q.puzzle) return;
+      [q.puzzle.fragment, q.puzzle.extra, q.puzzle.extra2].forEach(function (rune) {
+        if (rune && target.coords.indexOf(rune) === -1) {
+          target.coords.push(rune);
+          changed = true;
+        }
+      });
+    });
+    return changed;
   }
 
   let data = load();
@@ -229,6 +250,7 @@ window.Store = (function () {
 
     data.collected.push(scene.id);
     if (data.codes.indexOf(code) === -1) data.codes.push(code);
+    addMissingCoords(data);
     data.stage = 'reward';
     save();
     return { ok: true, scene: scene, code: code };
@@ -265,6 +287,8 @@ window.Store = (function () {
       if (quest) {
         setBounty(quest.bounty, quest.rank);
         if (quest.puzzle && quest.puzzle.fragment) addCoord(quest.puzzle.fragment);
+        if (quest.puzzle && quest.puzzle.extra) addCoord(quest.puzzle.extra);
+        if (quest.puzzle && quest.puzzle.extra2) addCoord(quest.puzzle.extra2);
       }
     }
     return next();

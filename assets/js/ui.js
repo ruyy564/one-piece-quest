@@ -6,7 +6,6 @@ window.UI = (function () {
 
   let els = {};
   let codeHandler = null;
-  let scanActive = false;
 
   const red = '🔴';
 
@@ -334,11 +333,24 @@ window.UI = (function () {
 
   function stationTask(scene) {
     const task = scene.task;
+    const figure = (scene.id === 'franky' && window.HANDOUTS && window.HANDOUTS.matches && window.HANDOUTS.matches.figure)
+      ? window.HANDOUTS.matches.figure
+      : null;
     return (
       '<article class="scene scene--station">' +
         chapterHead(scene) +
         '<h1 class="scene__title">' + esc(task.title) + '</h1>' +
         '<p class="scene__goal">' + esc(task.goal) + '</p>' +
+        (figure
+          ? '<figure class="task-figure">' +
+              '<div class="task-figure__svg">' + figure.svg + '</div>' +
+              '<figcaption class="task-figure__caption">' + esc(figure.name) + ' · ' + esc(figure.count) + '</figcaption>' +
+              (figure.video
+                ? '<a class="task-figure__link" href="' + esc(figure.video) + '" target="_blank" rel="noopener">' +
+                    esc(figure.videoLabel || '▶ Видео-инструкция') + '</a>'
+                : '') +
+            '</figure>'
+          : '') +
         '<ol class="steps">' + (task.steps || []).map(function (s) {
           return '<li>' + esc(s) + '</li>';
         }).join('') + '</ol>' +
@@ -374,6 +386,7 @@ window.UI = (function () {
       '<article class="scene scene--reward">' +
         chapterHead(scene) +
         '<h1 class="scene__title">' + esc(scene.reward.title) + '</h1>' +
+        '<div class="crew-joined">⚓ <b>' + esc(scene.crew.anime) + '</b> присоединился к команде!</div>' +
         glyphCard(scene) +
         luffyWanted() +
         '<div class="scene__text">' + paragraphs(scene.reward.paragraphs) + '</div>' +
@@ -399,7 +412,7 @@ window.UI = (function () {
     const text = trust >= 3
       ? 'Ты ни разу не бросил своих. Команда шла за тобой не из страха — из уважения.'
       : trust <= -1
-        ? 'Ты спорил с командой и получал фанты. Но они всё равно остались. Это тоже пиратство.'
+        ? 'Ты спорил с командой и получал штрафы. Но они всё равно остались. Это тоже пиратство.'
         : 'Ты держал команду рядом. Иногда ошибался, иногда угадывал — но не бросил никого.';
     return '<p class="trust-line">' + esc(text) + '</p>';
   }
@@ -422,12 +435,17 @@ window.UI = (function () {
           coordinateBlock() +
           '<div class="scene__text">' + paragraphs(scene.after.paragraphs) + '</div>' +
           trustLine() +
-          '<div class="laugh-tale">' +
-            '<span class="laugh-tale__label">' + esc(scene.notePlaceLabel) + '</span>' +
-            '<b class="laugh-tale__place">' + esc(STORY.meta.laughTalePlace) + '</b>' +
-          '</div>' +
-          '<div class="scene__text"><p>А теперь — за подарком. И не забудь забрать команду с собой.</p></div>' +
-          birthdayBlock() +
+          (Store.state.coordSolved
+            ? '<div class="laugh-tale">' +
+                '<span class="laugh-tale__label">' + esc(scene.notePlaceLabel) + '</span>' +
+                '<b class="laugh-tale__place">' + esc(STORY.meta.laughTalePlace) + '</b>' +
+              '</div>' +
+              '<div class="scene__text"><p>А теперь — за подарком. И не забудь забрать команду с собой.</p></div>'
+            : '<div class="laugh-tale laugh-tale--locked">' +
+                '<span class="laugh-tale__label">Лаф Тейл находится</span>' +
+                '<b class="laugh-tale__place">??? — сначала разгадай координату</b>' +
+              '</div>') +
+          (Store.state.coordSolved ? birthdayBlock() : '') +
           '<div class="scene__actions">' +
             '<button class="btn btn--ghost" data-action="open-menu" type="button">Меню организатора</button>' +
           '</div>' +
@@ -504,13 +522,15 @@ window.UI = (function () {
     );
   }
 
-  /** Координата Ван Писа: руны → ключ → слово → карта. */
+  /** Координата Ван Писа: 8 рун → ключ → слово → карта. */
   function coordinateBlock() {
     const coord = window.QUEST.coordinate;
     if (!coord) return '';
     const ids = Object.keys(coord.parts || {});
     const have = Store.state.coords || [];
-    const complete = ids.every(function (id) { return have.indexOf(coord.parts[id].rune) !== -1; });
+    const redStations = Store.stations.filter(function (s) { return s.glyph && s.glyph.kind === 'red'; });
+    const allRed = redStations.length > 0 && redStations.every(function (s) { return Store.isCollected(s.id); });
+    const complete = ids.every(function (id) { return have.indexOf(coord.parts[id].rune) !== -1; }) || allRed;
     const solved = !!Store.state.coordSolved;
 
     const shown = (coord.displayOrder || ids).filter(function (id) { return ids.indexOf(id) !== -1; });
@@ -518,7 +538,8 @@ window.UI = (function () {
     const runesHtml = shown.map(function (id) {
       const part = coord.parts[id];
       const on = have.indexOf(part.rune) !== -1;
-      return '<span class="coords__rune' + (on ? ' is-on' : '') + '">' + (on ? esc(part.rune) : '?') + '</span>';
+      return '<span class="coords__rune' + (on ? ' is-on' : '') + '">' +
+        (on ? esc(part.rune) : '?') + '</span>';
     }).join('');
 
     if (!complete) {
@@ -547,7 +568,8 @@ window.UI = (function () {
     }
 
     const key = ids.map(function (id) {
-      return '<span class="coords__key-item"><b>' + esc(coord.parts[id].rune) + '</b> = ' + esc(coord.parts[id].letter) + '</span>';
+      const part = coord.parts[id];
+      return '<span class="coords__key-item"><b>' + esc(part.rune) + '</b> = ' + esc(part.letter) + '</span>';
     }).join('');
 
     return (
@@ -555,6 +577,7 @@ window.UI = (function () {
         '<span class="coords__label">Координата Ван Писа</span>' +
         '<div class="coords__runes">' + runesHtml + '</div>' +
         '<div class="coords__key">' + key + '</div>' +
+        '<span class="coords__hint">' + esc(coord.hint) + '</span>' +
         '<div class="coords__form">' +
           '<input id="coord-input" class="coords__input" type="text" autocapitalize="characters" ' +
             'autocomplete="off" spellcheck="false" placeholder="собери слово" aria-label="Координата" />' +
@@ -571,6 +594,7 @@ window.UI = (function () {
       '<details class="script">' +
         '<summary class="script__summary">🎭 Роль друга: ' + esc(s.who || '') + '</summary>' +
         '<div class="script__body">' +
+          (s.why ? '<p class="script__why"><b>Почему это испытание:</b> ' + esc(s.why) + '</p>' : '') +
           '<ul class="script__lines">' +
             (s.lines || []).map(function (line) { return '<li>' + esc(line) + '</li>'; }).join('') +
           '</ul>' +
@@ -594,7 +618,7 @@ window.UI = (function () {
           }).join('') + '</ol>' +
           (scene.task.note ? '<p class="scene__note">' + esc(scene.task.note) + '</p>' : '') +
           '<div class="scene__actions">' +
-            '<button class="btn btn--primary" data-action="ship-built" type="button">Корабль собран →</button>' +
+            '<button class="btn btn--primary" data-action="ship-built" type="button">Викторина пройдена →</button>' +
           '</div>' +
           organizerBlock(scene) +
           scriptBlock(scene) +
@@ -827,7 +851,6 @@ window.UI = (function () {
   }
 
   function closeModal() {
-    stopScanner();
     els.modal.hidden = true;
     els.modalBody.innerHTML = '';
     document.body.classList.remove('is-locked');
@@ -855,113 +878,6 @@ window.UI = (function () {
       document.body.appendChild(piece);
       setTimeout(function () { piece.remove(); }, 5000);
     }
-  }
-
-  /* ─────────────────────────────── сканер ─────────────────────────────── */
-
-  function stopScanner() {
-    if (scanActive) {
-      window.QrScanner.stop();
-      scanActive = false;
-    }
-  }
-
-  function scannerMarkup(manualOnly) {
-    return (
-      '<div class="scan">' +
-        '<h2 class="scan__title">QR-код друга</h2>' +
-        '<div class="scan__viewport" id="scan-viewport"' + (manualOnly ? ' hidden' : '') + '>' +
-          '<video id="scan-video" playsinline muted></video>' +
-          '<div class="scan__reticle" aria-hidden="true"></div>' +
-        '</div>' +
-        '<p class="scan__hint" id="scan-hint">' +
-          (manualOnly ? 'Введи код, который написан на карточке' : 'Наведи камеру на QR-код') +
-        '</p>' +
-        '<form class="scan__form" id="scan-form">' +
-          '<input class="scan__input" id="scan-code" name="code" type="text" inputmode="text" ' +
-            'autocapitalize="characters" autocomplete="off" spellcheck="false" ' +
-            'placeholder="например, ZORO-SHEBBY" aria-label="Код с QR" />' +
-          '<button class="btn btn--primary" type="submit">Проверить</button>' +
-        '</form>' +
-        '<div class="scan__extra">' +
-          '<label class="btn btn--ghost scan__file">🖼 Фото QR' +
-            '<input type="file" accept="image/*" id="scan-file" hidden />' +
-          '</label>' +
-          '<button class="btn btn--ghost" type="button" data-action="scan-camera">📷 Включить камеру</button>' +
-        '</div>' +
-        '<p class="scan__note">Код принимается в любом виде: <b>ZORO-SHEBBY</b>, <b>OPQ:ZORO-SHEBBY</b> или ссылка с <b>?code=…</b></p>' +
-      '</div>'
-    );
-  }
-
-  function startScanner() {
-    const video = document.getElementById('scan-video');
-    const hint = document.getElementById('scan-hint');
-    const viewport = document.getElementById('scan-viewport');
-    if (!video) return;
-
-    viewport.hidden = false;
-    scanActive = true;
-
-    window.QrScanner.start({
-      video: video,
-      onResult: function (raw) {
-        scanActive = false;
-        closeModal();
-        if (codeHandler) codeHandler(raw);
-      },
-      onError: function (reason) {
-        scanActive = false;
-        viewport.hidden = true;
-        const messages = {
-          'no-camera': 'Камера недоступна — введи код вручную.',
-          'denied': 'Нет доступа к камере — введи код вручную.',
-          'no-decoder': 'Не удалось включить распознавание (нет интернета?) — введи код вручную.'
-        };
-        if (hint) hint.textContent = messages[reason] || 'Камера не включилась — введи код вручную.';
-      }
-    });
-  }
-
-  function openScanner(mode) {
-    const manualOnly = mode === 'manual';
-    openModal(scannerMarkup(manualOnly), {
-      onOpen: function (body) {
-        const form = body.querySelector('#scan-form');
-        const input = body.querySelector('#scan-code');
-        const file = body.querySelector('#scan-file');
-
-        form.addEventListener('submit', function (event) {
-          event.preventDefault();
-          const value = (input.value || '').trim();
-          if (!value) {
-            toast('Введи код', 'error');
-            return;
-          }
-          closeModal();
-          if (codeHandler) codeHandler(value);
-        });
-
-        file.addEventListener('change', function () {
-          const chosen = file.files && file.files[0];
-          if (!chosen) return;
-          toast('Читаю QR…', 'info');
-          window.QrScanner.scanImage(chosen).then(function (raw) {
-            if (raw) {
-              closeModal();
-              if (codeHandler) codeHandler(raw);
-            } else {
-              toast('QR не распознан. Попробуй ещё раз или введи код вручную.', 'error');
-            }
-          }).catch(function () {
-            toast('Не удалось открыть фото', 'error');
-          });
-        });
-
-        if (!manualOnly) startScanner();
-        else if (input) input.focus();
-      }
-    });
   }
 
   /* ─────────────────────────────── код от друга ─────────────────────────────── */
@@ -1188,6 +1104,189 @@ window.UI = (function () {
   })();
 
 
+  /* ─────────────────── материалы для печати (скрытая панель) ─────────────────── */
+
+  function handoutCards(list, render) {
+    return list.map(function (item) {
+      return '<div class="handout-card">' + render(item) + '</div>';
+    }).join('');
+  }
+
+  function handoutsMarkup() {
+    const H = window.HANDOUTS;
+    if (!H) return '<p>Материалы не найдены.</p>';
+    const P = H.puzzles;
+
+    const emojiCard = function (x) {
+      return '<div class="handout-card__n">' + x.n + '</div>' +
+        '<div class="handout-card__emoji">' + esc(x.emoji) + '</div>' +
+        '<div class="handout-card__answer">' + esc(x.answer) + '</div>' +
+        '<div class="handout-card__fact">' + esc(x.fact) + '</div>';
+    };
+
+    const locCard = function (x) {
+      return '<div class="handout-card__n">' + (H.locations.items.indexOf(x) + 1) + '</div>' +
+        (x.image ? '<img class="handout-card__img" src="' + esc(x.image) + '" alt="" />' : '') +
+        '<p class="handout-card__clue">' + esc(x.clue) + '</p>' +
+        '<ul class="handout-card__options">' +
+          x.options.map(function (o, i) {
+            return '<li>' + String.fromCharCode(65 + i) + ') ' + esc(o) + '</li>';
+          }).join('') +
+        '</ul>' +
+        '<div class="handout-card__fact">✔ ' + esc(x.options[x.answer]) + ' — ' + esc(x.fact) + '</div>';
+    };
+
+    return (
+      '<div class="handouts">' +
+        '<h2 class="handouts__title">' + esc(H.title) + '</h2>' +
+        '<p class="handouts__subtitle">' + esc(H.subtitle) + '</p>' +
+        '<div class="handouts__actions">' +
+          '<button class="btn btn--primary btn--small" type="button" data-action="print-handouts">🖨 Печать</button>' +
+          '<button class="btn btn--ghost btn--small" type="button" data-action="download-handouts">⬇ Скачать HTML</button>' +
+        '</div>' +
+
+        '<section class="handouts__section">' +
+          '<h3>' + esc(P.title) + '</h3>' +
+          '<p class="handouts__intro">' + esc(P.intro) + '</p>' +
+          '<h4>Персонажи</h4>' +
+          '<div class="handouts__grid">' + handoutCards(P.items, emojiCard) + '</div>' +
+          '<h4>Локации</h4>' +
+          '<div class="handouts__grid">' + handoutCards(P.locations, emojiCard) + '</div>' +
+          '<h4>Семья и второстепенные</h4>' +
+          '<div class="handouts__grid">' + handoutCards(P.family, emojiCard) + '</div>' +
+          '<h4>' + esc(P.keyTitle) + '</h4>' +
+          '<p class="handouts__intro">' + esc(P.keyNote) + '</p>' +
+          '<div class="handouts__key">' +
+            P.key.map(function (k) {
+              return '<span class="handouts__key-item">' + esc(k.emoji) + ' = ' + esc(k.letter) + '</span>';
+            }).join('') +
+          '</div>' +
+          '<h4>Хардкор (с ключом)</h4>' +
+          '<div class="handouts__grid">' + handoutCards(P.hardcore, emojiCard) + '</div>' +
+        '</section>' +
+
+        '<section class="handouts__section">' +
+          '<h3>' + esc(H.locations.title) + '</h3>' +
+          '<p class="handouts__intro">' + esc(H.locations.intro) + '</p>' +
+          '<div class="handouts__grid handouts__grid--wide">' + handoutCards(H.locations.items, locCard) + '</div>' +
+        '</section>' +
+
+        '<section class="handouts__section">' +
+          '<h3>' + esc(H.recipes.title) + '</h3>' +
+          '<p class="handouts__intro">' + esc(H.recipes.intro) + '</p>' +
+          '<div class="handouts__grid">' + handoutCards(H.recipes.items, function (r) {
+            return '<b class="handout-card__name">' + esc(r.name) + '</b>' +
+              '<p class="handout-card__line"><b>Состав:</b> ' + esc(r.ingredients) + '</p>' +
+              (Array.isArray(r.steps)
+                ? '<p class="handout-card__line"><b>Как:</b></p><ol class="handout-card__steps">' +
+                  r.steps.map(function (st) { return '<li>' + esc(st) + '</li>'; }).join('') + '</ol>'
+                : '<p class="handout-card__line"><b>Как:</b> ' + esc(r.steps) + '</p>') +
+              '<p class="handout-card__fact">' + esc(r.secret) + '</p>';
+          }) + '</div>' +
+          '<p class="handouts__note">' + esc(H.recipes.sabotage) + '</p>' +
+        '</section>' +
+
+        '<section class="handouts__section">' +
+          '<h3>' + esc(H.matches.title) + '</h3>' +
+          '<p class="handouts__intro">' + esc(H.matches.intro) + '</p>' +
+          (H.matches.figure
+            ? '<div class="handouts__figure">' +
+                '<div class="handouts__figure-svg">' + H.matches.figure.svg + '</div>' +
+                '<div class="handouts__figure-body">' +
+                  '<b class="handout-card__name">' + esc(H.matches.figure.name) + '</b>' +
+                  '<p class="handout-card__line">' + esc(H.matches.figure.count) + '</p>' +
+                  '<ol class="handout-card__steps">' +
+                    H.matches.figure.steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') +
+                  '</ol>' +
+                  (H.matches.figure.video
+                    ? '<a class="handouts__link" href="' + esc(H.matches.figure.video) + '" target="_blank" rel="noopener">' +
+                        esc(H.matches.figure.videoLabel || H.matches.figure.video) + '</a>' +
+                      '<p class="handouts__link-url">' + esc(H.matches.figure.video) + '</p>'
+                    : '') +
+                '</div>' +
+              '</div>'
+            : '') +
+          '<h4>Викторина</h4>' +
+          '<ol class="handouts__quiz">' +
+            H.matches.quiz.map(function (q) {
+              return '<li>' + esc(q.q) + ' <span class="handouts__quiz-answer">— ' + esc(q.a) + '</span></li>';
+            }).join('') +
+          '</ol>' +
+        '</section>' +
+
+        '<section class="handouts__section">' +
+          '<h3>' + esc(H.scripts.title) + '</h3>' +
+          '<p class="handouts__intro">' + esc(H.scripts.intro) + '</p>' +
+          '<div class="handouts__grid">' + handoutCards(H.scripts.items, function (s) {
+            return '<b class="handout-card__name">' + esc(s.who) + '</b>' +
+              '<p class="handout-card__line">' + esc(s.chapter) + '</p>' +
+              (s.why ? '<p class="handout-card__line"><b>Почему:</b> ' + esc(s.why) + '</p>' : '') +
+              '<p class="handout-card__line"><b>Начало:</b> ' + esc(s.start) + '</p>' +
+              '<ul class="handout-card__steps">' +
+                s.lines.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') +
+              '</ul>' +
+              '<p class="handout-card__line"><b>Подводка:</b> ' + esc(s.hook) + '</p>' +
+              '<p class="handout-card__line"><b>Если застрял:</b> ' + esc(s.ifStuck) + '</p>' +
+              '<p class="handout-card__fact"><b>Вступление:</b> ' + esc(s.final) + '</p>';
+          }) + '</div>' +
+        '</section>' +
+      '</div>'
+    );
+  }
+
+  function openHandouts() {
+    openModal(handoutsMarkup());
+  }
+
+  function buildHandoutsHtml() {
+    const styles =
+      'body{font-family:Georgia,serif;margin:24px;color:#111;line-height:1.45}' +
+      'h1{font-size:22px;margin:0 0 10px}h2{font-size:18px;margin:22px 0 8px}' +
+      'h3{font-size:15px;margin:16px 0 6px;text-transform:uppercase;letter-spacing:.08em}' +
+      '.handout-card{border:1px solid #bbb;border-radius:10px;padding:10px 12px;margin:6px 0;page-break-inside:avoid}' +
+      '.handouts__grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}' +
+      '.handout-card__emoji{font-size:26px;letter-spacing:4px}.handout-card__answer{font-weight:700}' +
+      '.handout-card__fact,.handout-card__line,.handout-card__clue{font-size:12px;color:#333}' +
+      '.handouts__key span{display:inline-block;border:1px solid #ccc;border-radius:6px;padding:2px 6px;margin:2px;font-size:12px}' +
+      'ul,ol{margin:4px 0 4px 18px;padding:0}li{margin:2px 0}' +
+      '@media print{body{margin:10mm}}';
+    const body = document.querySelector('.handouts');
+    let inner = '';
+    if (body) {
+      const clone = body.cloneNode(true);
+      const actions = clone.querySelector('.handouts__actions');
+      if (actions) actions.remove();
+      inner = clone.innerHTML;
+    }
+    return '<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8">' +
+      '<title>Материалы для печати · Ван Пис</title><style>' + styles + '</style></head>' +
+      '<body><h1>Ван Пис: Путь к Лаф Тейлу — материалы для печати</h1>' +
+      inner + '</body></html>';
+  }
+
+  function downloadHandouts() {
+    const blob = new Blob([buildHandoutsHtml()], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'one-piece-handouts.html';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+    toast('Файл скачан: one-piece-handouts.html', 'success');
+  }
+
+  function printHandouts() {
+    document.body.classList.add('printing-handouts');
+    const cleanup = function () { document.body.classList.remove('printing-handouts'); };
+    window.addEventListener('afterprint', cleanup, { once: true });
+    setTimeout(function () {
+      window.print();
+      setTimeout(cleanup, 800);
+    }, 60);
+  }
+
   function openMenu() {
     const scene = Store.currentScene();
     const p = Store.progress();
@@ -1222,6 +1321,7 @@ window.UI = (function () {
             '</div>'
           : '') +
         '<div class="menu__actions">' +
+          '<button class="btn btn--ghost btn--small" type="button" data-action="open-handouts">📄 Материалы для печати</button>' +
           '<button class="btn btn--ghost btn--small" type="button" data-action="toggle-sound">' +
             (Sound.enabled ? '🔊 Звук включён' : '🔇 Звук выключен') + '</button>' +
           (Store.state.sceneIndex < Store.scenes.length - 1
@@ -1232,7 +1332,7 @@ window.UI = (function () {
         '<details class="menu__details">' +
           '<summary>Все коды и подсказки</summary>' +
           '<ul class="menu__codes">' + list + '</ul>' +
-          '<p class="menu__hint">Коды друзья называют вслух — печатать QR-карточки не нужно.</p>' +
+          '<p class="menu__hint">Коды друзья называют вслух — распечатки и телефоны не нужны.</p>' +
         '</details>' +
       '</div>'
     );
@@ -1275,12 +1375,13 @@ window.UI = (function () {
     render: render,
     toast: toast,
     openModal: openModal,
+    openHandouts: openHandouts,
+    downloadHandouts: downloadHandouts,
+    printHandouts: printHandouts,
     closeModal: closeModal,
-    openScanner: openScanner,
     openCodeEntry: openCodeEntry,
     openMenu: openMenu,
     openMap: openMap,
-    stopScanner: stopScanner,
     confetti: confetti,
     cinemaNext: function () { Cinema.nextVideo(); },
     cinemaSkip: function () { Cinema.skip(); },
