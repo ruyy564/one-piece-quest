@@ -166,7 +166,6 @@ window.STORY = {
       place: 'кухня',
       locationLabel: 'Остров Арулонг · кухня',
       art: 'arlong',
-      opening: { id: 'op-nami', title: 'Опенинг арки', subtitle: 'Believe · Остров Арулонг', hint: 'assets/video/op-nami.mp4' },
       crew: { friend: 'Алина', anime: 'Нами', role: 'Навигатор', emoji: '🍊', icon: 'tangerine', color: '#e08c3c' },
       glyph: { kind: 'normal', title: 'Понеглиф Арулонга' },
       meet: {
@@ -357,7 +356,6 @@ window.STORY = {
       place: 'балкон',
       locationLabel: 'Остров Сироп · балкон',
       art: 'syrup',
-      opening: { id: 'op-usopp', title: 'Опенинг арки', subtitle: 'We Are! · Остров Сироп', hint: 'assets/video/op-usopp.mp4' },
       crew: { friend: 'Настя', anime: 'Усопп', role: 'Снайпер', emoji: '🎯', icon: 'sling', color: '#c9a24a' },
       glyph: { kind: 'red', number: 1, title: 'Красный понеглиф №1' },
       meet: {

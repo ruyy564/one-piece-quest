@@ -712,13 +712,6 @@ window.UI = (function () {
       if (video) video.classList.remove('is-hidden');
     }
 
-    function exists(src) {
-      if (!src || src.indexOf('data:') === 0) return Promise.resolve(!!src);
-      return fetch(src, { method: 'HEAD' })
-        .then(function (res) { return res.ok; })
-        .catch(function () { return false; });
-    }
-
     let loadToken = 0;
 
     function load() {
@@ -729,22 +722,18 @@ window.UI = (function () {
       setMeta();
       if (playBtn) playBtn.hidden = false;
 
-      const src = videoSrc(current);
-      exists(src).then(function (ok) {
-        if (token !== loadToken) return;
-        if (!ok) {
-          showFallback();
-          return;
-        }
-        video.src = src;
-        video.load();
-        const attempt = video.play();
-        if (attempt && attempt.catch) {
-          attempt.catch(function () {
-            if (playBtn) playBtn.hidden = false;
-          });
-        }
-      });
+      // Грузим напрямую: работает и по http://, и при открытии файла с диска (file://),
+      // где fetch/HEAD запрещён. Если файла нет — сработает обработчик 'error'.
+      video.src = videoSrc(current);
+      video.load();
+
+      const attempt = video.play();
+      if (attempt && attempt.catch) {
+        attempt.catch(function () {
+          if (token !== loadToken) return;
+          if (playBtn) playBtn.hidden = false;
+        });
+      }
     }
 
     function next() {
@@ -791,6 +780,17 @@ window.UI = (function () {
 
       if (playBtn) {
         playBtn.addEventListener('click', function () {
+          hideFallback();
+          const attempt = video.play();
+          if (attempt && attempt.catch) attempt.catch(showFallback);
+        });
+      }
+
+      // клик по самому экрану тоже запускает видео (удобно с пульта/мыши)
+      const screen = video.parentElement;
+      if (screen) {
+        screen.addEventListener('click', function () {
+          if (!video.paused) return;
           hideFallback();
           const attempt = video.play();
           if (attempt && attempt.catch) attempt.catch(showFallback);
