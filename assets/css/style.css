@@ -1120,7 +1120,306 @@ button { font: inherit; color: inherit; }
 
 .finale-treasure__chest { width: 32%; max-width: 150px; }
 
-/* ───────────────────────── WANTED-иконки ───────────────────────── */
+/* ───────────────────────── Сюжетные экраны ───────────────────────── */
+.scene__eyebrow {
+  display: inline-block;
+  margin-bottom: 6px;
+  font-size: 11.5px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--blue);
+}
+
+/* «Вспомни» — ностальгическая вставка */
+.nostalgia {
+  margin: 18px 0 6px;
+  padding: 16px 18px;
+  background: linear-gradient(135deg, rgba(47, 155, 224, 0.12), rgba(247, 201, 72, 0.05));
+  border: 1px solid rgba(47, 155, 224, 0.28);
+  border-radius: 14px;
+}
+
+.nostalgia__label {
+  display: inline-block;
+  margin-bottom: 4px;
+  font-size: 10.5px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--blue);
+}
+
+.nostalgia__title {
+  display: block;
+  font-family: var(--font-title);
+  font-size: 19px;
+  color: var(--parchment);
+  margin-bottom: 8px;
+}
+
+.nostalgia__text { margin: 0 0 8px; font-size: 14.5px; color: #cfd6db; }
+
+.nostalgia__quote {
+  margin: 10px 0 8px;
+  padding-left: 12px;
+  border-left: 3px solid var(--gold);
+  font-family: var(--font-title);
+  font-size: 16px;
+  color: #ffeec2;
+}
+
+.nostalgia__quote cite {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--font-text);
+  font-style: normal;
+  font-size: 12.5px;
+  color: var(--gold);
+}
+
+.nostalgia__source { font-size: 11.5px; letter-spacing: 0.08em; color: var(--muted); }
+
+/* Выбор */
+.choice__question {
+  margin: 0 0 14px;
+  font-size: 17px;
+  color: #e8e8e8;
+}
+
+.choice__options { display: flex; flex-direction: column; gap: 10px; margin: 14px 0; }
+
+.choice__option {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  width: 100%;
+  padding: 14px 16px;
+  text-align: left;
+  font-size: 15.5px;
+  line-height: 1.45;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+.choice__option:hover {
+  background: rgba(47, 155, 224, 0.14);
+  border-color: rgba(47, 155, 224, 0.55);
+  transform: translateY(-1px);
+}
+
+.choice__num {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #06121b;
+  background: var(--blue);
+  border-radius: 50%;
+}
+
+.choice__text { flex: 1; }
+
+.choice__reply {
+  margin: 0 0 12px;
+  padding: 14px 16px;
+  font-size: 16px;
+  font-style: italic;
+  color: #ffeec2;
+  background: rgba(247, 201, 72, 0.08);
+  border-left: 3px solid var(--gold);
+  border-radius: 0 12px 12px 0;
+}
+
+.choice__penalty {
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  font-size: 14px;
+  color: #ffd0cb;
+  background: rgba(224, 49, 43, 0.14);
+  border: 1px solid rgba(224, 49, 43, 0.4);
+  border-radius: 12px;
+}
+
+/* Расшифровка понеглифа */
+.puzzle__intro { margin: 0 0 14px; font-size: 15px; color: #cfd6db; }
+
+.puzzle__runes {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin: 14px 0;
+}
+
+.rune {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  font-size: 20px;
+  color: #5b5b5b;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  transition: all 0.3s ease;
+}
+
+.rune.is-lit {
+  color: #1a1204;
+  background: radial-gradient(circle at 35% 30%, #ffe28a, var(--gold));
+  border-color: var(--gold);
+  box-shadow: 0 0 18px rgba(247, 201, 72, 0.45);
+  transform: scale(1.06);
+}
+
+.puzzle__step {
+  margin: 0 0 6px;
+  font-size: 11.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--blue);
+}
+
+.puzzle__question { display: block; margin-bottom: 12px; font-size: 17px; color: #fff; }
+
+.glyph-decoded {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 18px 0;
+  padding: 26px 18px;
+  text-align: center;
+  background: radial-gradient(circle at 50% 0%, rgba(247, 201, 72, 0.18), rgba(0, 0, 0, 0.2));
+  border: 1px solid rgba(247, 201, 72, 0.45);
+  border-radius: 16px;
+}
+
+.glyph-decoded__word {
+  font-family: var(--font-title);
+  font-size: clamp(28px, 6vw, 44px);
+  letter-spacing: 0.14em;
+  color: var(--gold);
+  text-shadow: 0 0 28px rgba(247, 201, 72, 0.5);
+}
+
+.glyph-decoded__hint { font-size: 14px; color: var(--muted); }
+
+/* WANTED Луфи с растущей наградой */
+.luffy-wanted {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 18px 0;
+  padding: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 16px;
+}
+
+.luffy-wanted__poster {
+  position: relative;
+  flex: 0 0 auto;
+  width: 84px;
+  padding: 13px 5px 5px;
+  background: linear-gradient(180deg, #f4efe6, #d9cfb8);
+  border-radius: 4px;
+  transform: rotate(-1.5deg);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+}
+
+.luffy-wanted__label {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-family: var(--font-title);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: #4a3510;
+}
+
+.luffy-wanted__pic {
+  display: block;
+  aspect-ratio: 1 / 1;
+  background-color: #2c2c2e;
+  background-repeat: no-repeat;
+  border: 1px solid rgba(74, 53, 16, 0.4);
+}
+
+.luffy-wanted__meta { display: flex; flex-direction: column; gap: 2px; }
+
+.luffy-wanted__caption {
+  font-size: 10.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.luffy-wanted__bounty {
+  font-family: var(--font-title);
+  font-size: clamp(20px, 4.4vw, 28px);
+  color: var(--gold);
+}
+
+.luffy-wanted__rank { font-size: 14px; color: var(--blue); letter-spacing: 0.04em; }
+
+/* Ключевое слово и кодекс */
+.keyword {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 16px 0;
+  padding: 14px 16px;
+  text-align: center;
+  background: rgba(247, 201, 72, 0.08);
+  border: 1px dashed rgba(247, 201, 72, 0.5);
+  border-radius: 14px;
+}
+
+.keyword__label {
+  font-size: 10.5px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.keyword__word {
+  font-family: var(--font-title);
+  font-size: 24px;
+  letter-spacing: 0.12em;
+  color: var(--gold);
+}
+
+.codex { margin: 16px 0; }
+
+.codex__label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 10.5px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.codex__words { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.codex__word {
+  padding: 6px 12px;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: #1a1204;
+  background: linear-gradient(180deg, #ffe28a, var(--gold));
+  border-radius: 999px;
+}
+
 .wanted-piece {
   display: block;
   width: 100%;
@@ -1215,6 +1514,276 @@ button { font: inherit; color: inherit; }
 }
 
 .birthday__text { margin: 0; font-size: 14.5px; color: var(--text); }
+
+.glyph-decoded__fragment { margin-top: 6px; font-size: 14px; color: var(--blue); }
+
+.glyph-decoded__fragment b { color: var(--gold); font-size: 18px; }
+
+/* Корабль (Гоинг Мерри) */
+.ship-story {
+  margin: 18px 0;
+  padding: 16px 18px;
+  background: linear-gradient(135deg, rgba(247, 201, 72, 0.12), rgba(47, 155, 224, 0.06));
+  border: 1px solid rgba(247, 201, 72, 0.4);
+  border-radius: 16px;
+}
+
+.ship-story__label {
+  font-size: 10.5px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--blue);
+}
+
+.ship-story__title {
+  display: block;
+  margin: 2px 0 8px;
+  font-family: var(--font-title);
+  font-size: 24px;
+  color: var(--gold);
+}
+
+.ship-story__text p { margin: 0 0 8px; font-size: 14.5px; }
+
+.ship-story__note {
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-style: italic;
+  color: var(--gold);
+}
+
+/* Координата Ван Писа */
+.coords {
+  margin: 18px 0;
+  padding: 18px;
+  text-align: center;
+  background: rgba(47, 155, 224, 0.08);
+  border: 1px solid rgba(47, 155, 224, 0.3);
+  border-radius: 16px;
+}
+
+.coords.is-complete {
+  background: radial-gradient(circle at 50% 0%, rgba(247, 201, 72, 0.2), rgba(0, 0, 0, 0.2));
+  border-color: rgba(247, 201, 72, 0.55);
+}
+
+.coords__label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 10.5px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.coords__runes { display: flex; justify-content: center; gap: 10px; margin-bottom: 10px; }
+
+.coords__rune {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 52px;
+  font-family: var(--font-title);
+  font-size: 22px;
+  color: #6a6a6a;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px dashed rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
+}
+
+.coords__rune.is-on {
+  color: #1a1204;
+  background: linear-gradient(180deg, #ffe28a, var(--gold));
+  border-style: solid;
+  border-color: var(--gold);
+  box-shadow: 0 0 16px rgba(247, 201, 72, 0.4);
+}
+
+.coords__word {
+  display: block;
+  font-family: var(--font-title);
+  font-size: clamp(20px, 4.6vw, 28px);
+  letter-spacing: 0.16em;
+  color: var(--gold);
+}
+
+.coords__hint { display: block; margin-top: 6px; font-size: 13px; color: var(--muted); }
+
+/* Карта плавания */
+.map__canvas {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  max-height: 58vh;
+  margin: 12px 0;
+  background-size: cover;
+  background-position: center;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.map__dot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 5px 8px;
+  font-size: 11px;
+  color: #b9b9b9;
+  background: rgba(5, 5, 5, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.map__dot.is-done { border-color: rgba(63, 163, 77, 0.8); color: #8fe08a; }
+
+.map__dot.is-current { border-color: var(--gold); color: var(--gold); }
+
+.map__dot.is-next {
+  border-color: var(--blue);
+  color: #fff;
+  box-shadow: 0 0 18px rgba(47, 155, 224, 0.55);
+  animation: map-pulse 1.8s ease-in-out infinite;
+}
+
+.map__pin { font-size: 13px; line-height: 1; }
+
+.map__name { white-space: nowrap; }
+
+.map__legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); }
+
+@keyframes map-pulse {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); }
+  50% { transform: translate(-50%, -50%) scale(1.07); }
+}
+
+/* Фант за провал */
+.penalty__title {
+  display: block;
+  margin-bottom: 8px;
+  font-family: var(--font-title);
+  font-size: 22px;
+  color: var(--red);
+}
+
+.penalty__text { margin: 0 0 8px; font-size: 15px; }
+
+.penalty__actions { margin-top: 14px; }
+
+/* Награда в шапке */
+.hud__chip--bounty b { color: var(--gold); }
+
+/* Роль друга (подсказки для отыгрыша) */
+.script {
+  margin-top: 16px;
+  padding: 12px 14px;
+  font-size: 14px;
+  background: rgba(47, 155, 224, 0.06);
+  border: 1px dashed rgba(47, 155, 224, 0.4);
+  border-radius: 12px;
+}
+
+.script__summary { cursor: pointer; color: var(--blue); font-weight: 600; list-style: none; }
+
+.script__summary::-webkit-details-marker { display: none; }
+
+.script[open] .script__summary { margin-bottom: 8px; }
+
+.script__lines { margin: 0 0 8px; padding-left: 18px; color: #d6dee3; }
+
+.script__lines li { margin-bottom: 6px; }
+
+.script__goal { margin: 0; color: var(--gold); font-size: 13.5px; }
+
+/* Ключ и ввод координаты */
+.coords__key { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 10px 0 14px; }
+
+.coords__key-item {
+  padding: 6px 12px;
+  font-size: 13px;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+}
+
+.coords__key-item b { font-size: 17px; color: var(--gold); }
+
+.coords__form { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+
+.coords__input {
+  flex: 1 1 200px;
+  max-width: 280px;
+  padding: 12px 14px;
+  font-size: 17px;
+  letter-spacing: 0.14em;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--parchment);
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  outline: none;
+}
+
+.coords__input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(47, 155, 224, 0.2); }
+
+/* Карта в финале */
+.final-map {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  aspect-ratio: 1 / 1;
+  margin: 14px auto 8px;
+  background-size: cover;
+  background-position: center;
+  border: 1px solid rgba(247, 201, 72, 0.45);
+  border-radius: 14px;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.5);
+}
+
+.final-map__dot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  font-size: 16px;
+  color: #1a1204;
+  background: var(--red);
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 20px rgba(224, 49, 43, 0.8);
+  animation: map-pulse 1.6s ease-in-out infinite;
+}
+
+.puzzle__hint-team {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  font-size: 13.5px;
+  color: #bfe0f5;
+  background: rgba(47, 155, 224, 0.1);
+  border-left: 3px solid var(--blue);
+  border-radius: 0 10px 10px 0;
+}
+
+.trust-line {
+  margin: 14px auto 0;
+  max-width: 560px;
+  padding: 12px 16px;
+  font-size: 14.5px;
+  font-style: italic;
+  color: #f0e2c0;
+  text-align: center;
+  background: rgba(247, 201, 72, 0.08);
+  border: 1px solid rgba(247, 201, 72, 0.28);
+  border-radius: 12px;
+}
 
 /* ───────────────────────── Кинотеатр ───────────────────────── */
 .cinema { display: flex; flex-direction: column; gap: 12px; }

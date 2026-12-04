@@ -244,6 +244,7 @@ window.UI = (function () {
 
     els.glyphs.innerHTML = '🗿 <b>' + p.glyphs + '/' + p.totalGlyphs + '</b>';
     els.red.innerHTML = red + ' <b>' + p.red + '/' + p.totalRed + '</b>';
+    els.bounty.innerHTML = '💰 <b>' + (Store.state.bounty ? formatBounty(Store.state.bounty) : '—') + '</b>';
     els.location.innerHTML = '📍 <b class="hud__loc-full">' + esc(p.locationLabel) + '</b>' +
       '<b class="hud__loc-short">' + esc(scene.island) + '</b>';
     els.distance.innerHTML = '⛵ <b>' + (p.remaining ? p.remaining + ' до Ван Писа' : 'Ван Пис рядом') + '</b>';
@@ -322,7 +323,7 @@ window.UI = (function () {
         crewHero(scene) +
         '<h1 class="scene__title">' + esc(scene.meet.title) + '</h1>' +
         '<div class="scene__text">' + paragraphs(scene.meet.paragraphs) + '</div>' +
-        quoteBlock(scene.meet.quote, scene.meet.quoteAuthor) +
+        nostalgiaBlock(scene) +
         '<p class="scene__place">Ты здесь: <b>' + esc(scene.place) + '</b></p>' +
         '<div class="scene__actions">' +
           '<button class="btn btn--primary" data-action="to-task" type="button">Принять вызов</button>' +
@@ -343,9 +344,9 @@ window.UI = (function () {
         }).join('') + '</ol>' +
         (task.note ? '<p class="scene__note">' + esc(task.note) + '</p>' : '') +
         '<div class="scene__actions">' +
-          '<button class="btn btn--primary" data-action="open-scan" type="button">📷 Сканировать QR</button>' +
-          '<button class="btn btn--ghost" data-action="open-scan" data-mode="manual" type="button">Ввести код вручную</button>' +
+          '<button class="btn btn--primary" data-action="to-choice" type="button">Задание выполнено →</button>' +
         '</div>' +
+        scriptBlock(scene) +
         organizerBlock(scene) +
       '</article>'
     );
@@ -374,6 +375,7 @@ window.UI = (function () {
         chapterHead(scene) +
         '<h1 class="scene__title">' + esc(scene.reward.title) + '</h1>' +
         glyphCard(scene) +
+        luffyWanted() +
         '<div class="scene__text">' + paragraphs(scene.reward.paragraphs) + '</div>' +
         (scene.reward.line ? '<p class="scene__line">' + esc(scene.reward.line) + '</p>' : '') +
         '<div class="crew-card">' +
@@ -386,9 +388,20 @@ window.UI = (function () {
         '</div>' +
         '<div class="scene__actions">' +
           '<button class="btn btn--primary" data-action="advance" type="button">Продолжить плавание →</button>' +
+          '<button class="btn btn--ghost" data-action="open-map" type="button">🗺 Карта</button>' +
         '</div>' +
       '</article>'
     );
+  }
+
+  function trustLine() {
+    const trust = Store.state.trust || 0;
+    const text = trust >= 3
+      ? 'Ты ни разу не бросил своих. Команда шла за тобой не из страха — из уважения.'
+      : trust <= -1
+        ? 'Ты спорил с командой и получал фанты. Но они всё равно остались. Это тоже пиратство.'
+        : 'Ты держал команду рядом. Иногда ошибался, иногда угадывал — но не бросил никого.';
+    return '<p class="trust-line">' + esc(text) + '</p>';
   }
 
   function finale(scene, stage) {
@@ -405,7 +418,10 @@ window.UI = (function () {
                 '<div class="finale-treasure__chest">' + window.Art.chest() + '</div>' +
               '</div>') +
           '<h1 class="scene__title">' + esc(scene.after.title) + '</h1>' +
+          luffyWanted() +
+          coordinateBlock() +
           '<div class="scene__text">' + paragraphs(scene.after.paragraphs) + '</div>' +
+          trustLine() +
           '<div class="laugh-tale">' +
             '<span class="laugh-tale__label">' + esc(scene.notePlaceLabel) + '</span>' +
             '<b class="laugh-tale__place">' + esc(STORY.meta.laughTalePlace) + '</b>' +
@@ -438,6 +454,324 @@ window.UI = (function () {
     );
   }
 
+  /* ───────────────────────── сюжетный слой ───────────────────────── */
+
+  function questFor(scene) {
+    const all = (window.QUEST && window.QUEST.stations) || {};
+    return scene ? all[scene.id] || null : null;
+  }
+
+  function formatBounty(value) {
+    if (!value) return 'награда не назначена';
+    return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ฿';
+  }
+
+  function nostalgiaBlock(scene) {
+    const q = questFor(scene);
+    const n = q && q.nostalgia;
+    if (!n) return '';
+    return (
+      '<section class="nostalgia">' +
+        '<span class="nostalgia__label">Вспомни</span>' +
+        '<b class="nostalgia__title">' + esc(n.title) + '</b>' +
+        (n.text || []).map(function (t) { return '<p class="nostalgia__text">' + esc(t) + '</p>'; }).join('') +
+        (n.quote
+          ? '<blockquote class="nostalgia__quote">«' + esc(n.quote.text) + '»' +
+            '<cite>— ' + esc(n.quote.author) + '</cite></blockquote>'
+          : '') +
+        (n.source ? '<span class="nostalgia__source">' + esc(n.source) + '</span>' : '') +
+      '</section>'
+    );
+  }
+
+  /** Живой WANTED Луфи: портрет из постера + растущая награда и звание. */
+  function luffyWanted() {
+    const wanted = window.STORY.meta.wanted || {};
+    const idx = (wanted.order || []).indexOf('luffy');
+    const style = wanted.src && idx >= 0 ? wantedStyle(idx) : '';
+    return (
+      '<div class="luffy-wanted">' +
+        '<div class="luffy-wanted__poster">' +
+          '<span class="luffy-wanted__label">WANTED</span>' +
+          '<span class="luffy-wanted__pic" style="' + style + '"></span>' +
+        '</div>' +
+        '<div class="luffy-wanted__meta">' +
+          '<span class="luffy-wanted__caption">Награда за голову</span>' +
+          '<b class="luffy-wanted__bounty">' + esc(formatBounty(Store.state.bounty)) + '</b>' +
+          '<span class="luffy-wanted__rank">' + esc(Store.state.rank || '') + '</span>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  /** Координата Ван Писа: руны → ключ → слово → карта. */
+  function coordinateBlock() {
+    const coord = window.QUEST.coordinate;
+    if (!coord) return '';
+    const ids = Object.keys(coord.parts || {});
+    const have = Store.state.coords || [];
+    const complete = ids.every(function (id) { return have.indexOf(coord.parts[id].rune) !== -1; });
+    const solved = !!Store.state.coordSolved;
+
+    const shown = (coord.displayOrder || ids).filter(function (id) { return ids.indexOf(id) !== -1; });
+
+    const runesHtml = shown.map(function (id) {
+      const part = coord.parts[id];
+      const on = have.indexOf(part.rune) !== -1;
+      return '<span class="coords__rune' + (on ? ' is-on' : '') + '">' + (on ? esc(part.rune) : '?') + '</span>';
+    }).join('');
+
+    if (!complete) {
+      return (
+        '<div class="coords">' +
+          '<span class="coords__label">Координата Ван Писа</span>' +
+          '<div class="coords__runes">' + runesHtml + '</div>' +
+          '<b class="coords__word">' + esc(coord.missing) + '</b>' +
+        '</div>'
+      );
+    }
+
+    if (solved) {
+      const point = coord.mapPoint || { x: 50, y: 50 };
+      return (
+        '<div class="coords is-complete">' +
+          '<span class="coords__label">Координата Ван Писа</span>' +
+          '<div class="coords__runes">' + runesHtml + '</div>' +
+          '<b class="coords__word">' + esc(coord.word) + '</b>' +
+          '<div class="final-map" style="background-image:url(\'assets/img/map.jpg\')">' +
+            '<span class="final-map__dot" style="left:' + point.x + '%;top:' + point.y + '%">✕</span>' +
+          '</div>' +
+          '<span class="coords__hint">' + esc(coord.hint) + '</span>' +
+        '</div>'
+      );
+    }
+
+    const key = ids.map(function (id) {
+      return '<span class="coords__key-item"><b>' + esc(coord.parts[id].rune) + '</b> = ' + esc(coord.parts[id].letter) + '</span>';
+    }).join('');
+
+    return (
+      '<div class="coords">' +
+        '<span class="coords__label">Координата Ван Писа</span>' +
+        '<div class="coords__runes">' + runesHtml + '</div>' +
+        '<div class="coords__key">' + key + '</div>' +
+        '<div class="coords__form">' +
+          '<input id="coord-input" class="coords__input" type="text" autocapitalize="characters" ' +
+            'autocomplete="off" spellcheck="false" placeholder="собери слово" aria-label="Координата" />' +
+          '<button class="btn btn--primary" type="button" data-action="coord-answer">Разгадать</button>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function scriptBlock(scene) {
+    const s = scene && scene.script;
+    if (!s) return '';
+    return (
+      '<details class="script">' +
+        '<summary class="script__summary">🎭 Роль друга: ' + esc(s.who || '') + '</summary>' +
+        '<div class="script__body">' +
+          '<ul class="script__lines">' +
+            (s.lines || []).map(function (line) { return '<li>' + esc(line) + '</li>'; }).join('') +
+          '</ul>' +
+          (s.goal ? '<p class="script__goal"><b>Цель:</b> ' + esc(s.goal) + '</p>' : '') +
+        '</div>' +
+      '</details>'
+    );
+  }
+
+  /** Глава с кораблём: история → сборка → вручение. */
+  function shipStation(scene, stage) {
+    if (stage === 'task') {
+      return (
+        '<article class="scene scene--ship">' +
+          chapterHead(scene) +
+          '<span class="scene__eyebrow">Корабль</span>' +
+          '<h1 class="scene__title">' + esc(scene.task.title) + '</h1>' +
+          '<p class="scene__goal">' + esc(scene.task.goal) + '</p>' +
+          '<ol class="steps">' + (scene.task.steps || []).map(function (s) {
+            return '<li>' + esc(s) + '</li>';
+          }).join('') + '</ol>' +
+          (scene.task.note ? '<p class="scene__note">' + esc(scene.task.note) + '</p>' : '') +
+          '<div class="scene__actions">' +
+            '<button class="btn btn--primary" data-action="ship-built" type="button">Корабль собран →</button>' +
+          '</div>' +
+          organizerBlock(scene) +
+          scriptBlock(scene) +
+        '</article>'
+      );
+    }
+
+    if (stage === 'reward') {
+      return (
+        '<article class="scene scene--ship">' +
+          chapterHead(scene) +
+          '<div class="ship-story">' +
+            '<span class="ship-story__label">Первый корабль</span>' +
+            '<b class="ship-story__title">' + esc(scene.title) + '</b>' +
+            '<div class="ship-story__text">' + paragraphs(scene.reward.paragraphs) + '</div>' +
+            (scene.reward.line ? '<p class="ship-story__note">' + esc(scene.reward.line) + '</p>' : '') +
+          '</div>' +
+          '<div class="scene__actions">' +
+            '<button class="btn btn--primary" data-action="advance" type="button">Плыть дальше →</button>' +
+            '<button class="btn btn--ghost" data-action="open-map" type="button">🗺 Карта</button>' +
+          '</div>' +
+        '</article>'
+      );
+    }
+
+    return (
+      '<article class="scene scene--ship">' +
+        chapterHead(scene) +
+        '<h1 class="scene__title">' + esc(scene.title) + '</h1>' +
+        '<p class="scene__lead">' + esc(scene.lead) + '</p>' +
+        nostalgiaBlock(scene) +
+        '<div class="scene__actions">' +
+          '<button class="btn btn--primary" data-action="to-task" type="button">К причалу</button>' +
+        '</div>' +
+      '</article>'
+    );
+  }
+
+  function stationChoice(scene) {
+    const q = questFor(scene);
+    if (!q || !q.choice) return stationPuzzle(scene);
+    const chosen = Number(Store.state.choice);
+    const options = q.choice.options || [];
+
+    if (chosen >= 0 && options[chosen]) {
+      const opt = options[chosen];
+      const isRed = scene.glyph && scene.glyph.kind === 'red';
+      return (
+        '<article class="scene scene--choice">' +
+          chapterHead(scene) +
+          '<span class="scene__eyebrow">Твой выбор</span>' +
+          '<h1 class="scene__title">Ответ капитана</h1>' +
+          '<p class="choice__reply">' + esc(opt.reply) + '</p>' +
+          (opt.penalty ? '<div class="choice__penalty"><b>Провал:</b> ' + esc(opt.penalty) + '</div>' : '') +
+          '<div class="scene__actions">' +
+            (isRed
+              ? '<button class="btn btn--primary" data-action="to-puzzle" type="button">К красному понеглифу →</button>'
+              : '<button class="btn btn--primary" data-action="open-code" type="button">Друг называет код</button>') +
+          '</div>' +
+        '</article>'
+      );
+    }
+
+    return (
+      '<article class="scene scene--choice">' +
+        chapterHead(scene) +
+        '<span class="scene__eyebrow">Выбор</span>' +
+        '<h1 class="scene__title">Что скажет капитан?</h1>' +
+        '<p class="choice__question">' + esc(q.choice.question) + '</p>' +
+        '<div class="choice__options">' +
+          options.map(function (opt, index) {
+            return (
+              '<button class="choice__option" type="button" data-action="choose" data-index="' + index + '">' +
+                '<span class="choice__num">' + (index + 1) + '</span>' +
+                '<span class="choice__text">' + esc(opt.text) + '</span>' +
+              '</button>'
+            );
+          }).join('') +
+        '</div>' +
+      '</article>'
+    );
+  }
+
+  function stationPuzzle(scene) {
+    const q = questFor(scene);
+    if (!q || !q.puzzle) return stationReward(scene);
+    const puzzle = q.puzzle;
+    const total = (puzzle.questions || []).length;
+    const solved = Number(Store.state.puzzleSolved) || 0;
+
+    if (solved >= total) {
+      return (
+        '<article class="scene scene--puzzle">' +
+          chapterHead(scene) +
+          '<span class="scene__eyebrow">Понеглиф</span>' +
+          '<h1 class="scene__title">Плита заговорила</h1>' +
+          '<div class="glyph-decoded">' +
+            '<span class="glyph-decoded__word">' + esc(puzzle.fragment || '✦') + '</span>' +
+            '<span class="glyph-decoded__hint">' + esc(puzzle.done || '') + '</span>' +
+            (puzzle.fragment
+              ? '<span class="glyph-decoded__fragment">Руна координаты: <b>' + esc(puzzle.fragment) + '</b></span>'
+              : '') +
+          '</div>' +
+          '<div class="scene__actions">' +
+            '<button class="btn btn--primary" data-action="open-code" type="button">Друг называет код</button>' +
+          '</div>' +
+        '</article>'
+      );
+    }
+
+    const index = Math.min(Number(Store.state.puzzleIndex) || 0, total - 1);
+    const question = puzzle.questions[index];
+
+    return (
+      '<article class="scene scene--puzzle">' +
+        chapterHead(scene) +
+        '<span class="scene__eyebrow">Расшифровка</span>' +
+        '<h1 class="scene__title">Понеглиф молчит</h1>' +
+        '<p class="puzzle__intro">' + esc(puzzle.intro || '') + '</p>' +
+        '<div class="puzzle__runes">' +
+          puzzle.questions.map(function (_, i) {
+            return '<span class="rune' + (i < solved ? ' is-lit' : '') + '">' + (i < solved ? '✦' : '•') + '</span>';
+          }).join('') +
+        '</div>' +
+        '<p class="puzzle__step">Вопрос ' + (index + 1) + ' из ' + total + '</p>' +
+        '<b class="puzzle__question">' + esc(question.q) + '</b>' +
+        ((Store.state.trust || 0) > 0
+          ? '<p class="puzzle__hint-team">Команда подсказывает: ' + esc(question.hint) + '</p>'
+          : '') +
+        '<div class="choice__options">' +
+          question.options.map(function (opt, i) {
+            return '<button class="choice__option" type="button" data-action="answer" data-index="' + i + '">' +
+              '<span class="choice__num">' + String.fromCharCode(65 + i) + '</span>' +
+              '<span class="choice__text">' + esc(opt) + '</span></button>';
+          }).join('') +
+        '</div>' +
+      '</article>'
+    );
+  }
+
+  /** Карта: перемещение между островами. */
+  function openMap() {
+    const points = (window.QUEST.mapPoints) || {};
+    const stations = Store.stations;
+    const current = Store.currentScene();
+    const currentId = current ? current.id : '';
+    let nextFound = false;
+
+    const dots = stations.map(function (station) {
+      const point = points[station.id] || { x: 50, y: 50, label: station.island };
+      const done = Store.isCollected(station.id);
+      const isCurrent = station.id === currentId;
+      const isNext = !done && !isCurrent && !nextFound;
+      if (isNext) nextFound = true;
+      const cls = 'map__dot' + (done ? ' is-done' : '') + (isCurrent ? ' is-current' : '') + (isNext ? ' is-next' : '');
+      return (
+        '<button class="' + cls + '" type="button" style="left:' + point.x + '%;top:' + point.y + '%" ' +
+          'data-action="' + (isNext ? 'map-go' : 'map-info') + '" data-id="' + esc(station.id) + '" ' +
+          'title="' + esc(point.label) + '">' +
+          '<span class="map__pin">' + (done ? '✓' : isCurrent ? '⚓' : '•') + '</span>' +
+          '<span class="map__name">' + esc(point.label) + '</span>' +
+        '</button>'
+      );
+    }).join('');
+
+    openModal(
+      '<div class="map">' +
+        '<h2 class="menu__title">Карта плавания</h2>' +
+        '<p class="menu__hint">Выбери следующий остров — или посмотри пройденные.</p>' +
+        '<div class="map__canvas" style="background-image:url(\'assets/img/map.jpg\')">' + dots + '</div>' +
+        '<div class="map__legend">' +
+          '<span>✓ пройдено</span><span>⚓ ты здесь</span><span>• впереди</span>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
   function renderScene() {
     pendingCinema = null;
     const scene = Store.currentScene();
@@ -459,8 +793,11 @@ window.UI = (function () {
 
     if (scene.kind === 'prologue') return prologue(scene);
     if (scene.kind === 'brief') return brief(scene);
+    if (scene.kind === 'ship') return shipStation(scene, stage === 'task' ? 'task' : stage === 'reward' ? 'reward' : 'meet');
     if (scene.kind === 'finale') return finale(scene, stage === 'reward' ? 'reward' : 'meet');
     if (stage === 'task') return stationTask(scene);
+    if (stage === 'choice') return stationChoice(scene);
+    if (stage === 'puzzle') return stationPuzzle(scene);
     if (stage === 'reward') return stationReward(scene);
     return stationMeet(scene);
   }
@@ -627,6 +964,41 @@ window.UI = (function () {
     });
   }
 
+  /* ─────────────────────────────── код от друга ─────────────────────────────── */
+
+  function openCodeEntry(hint) {
+    openModal(
+      '<div class="scan">' +
+        '<h2 class="scan__title">Код от друга</h2>' +
+        '<p class="scan__hint">' + esc(hint || 'Друг называет код — введи его сюда.') + '</p>' +
+        '<form class="scan__form" id="scan-form">' +
+          '<input class="scan__input" id="scan-code" name="code" type="text" ' +
+            'autocomplete="off" autocapitalize="characters" spellcheck="false" ' +
+            'placeholder="например, НАКАМА" aria-label="Код от друга" />' +
+          '<button class="btn btn--primary" type="submit">Проверить</button>' +
+        '</form>' +
+        '<p class="scan__note">Друг говорит код вслух, когда решает вступить в команду. Никаких телефонов.</p>' +
+      '</div>',
+      {
+        onOpen: function (body) {
+          const form = body.querySelector('#scan-form');
+          const input = body.querySelector('#scan-code');
+          form.addEventListener('submit', function (event) {
+            event.preventDefault();
+            const value = (input.value || '').trim();
+            if (!value) {
+              toast('Введи код', 'error');
+              return;
+            }
+            closeModal();
+            if (codeHandler) codeHandler(value);
+          });
+          if (input) input.focus();
+        }
+      }
+    );
+  }
+
   /* ─────────────────────────────── кинотеатр ─────────────────────────────── */
 
   let pendingCinema = null;
@@ -747,6 +1119,13 @@ window.UI = (function () {
 
     function finish() {
       list.forEach(function (v) { Store.markWatched(v.id); });
+
+      // финал: сразу выдаём награду Короля пиратов
+      const scene = Store.currentScene();
+      if (scene && scene.kind === 'finale' && window.QUEST.finale) {
+        Store.setBounty(window.QUEST.finale.bounty, window.QUEST.finale.rank);
+      }
+
       Store.setStage(afterStage);
       try { window.Sound.success(); } catch (err) {}
       render();
@@ -853,7 +1232,7 @@ window.UI = (function () {
         '<details class="menu__details">' +
           '<summary>Все коды и подсказки</summary>' +
           '<ul class="menu__codes">' + list + '</ul>' +
-          '<p class="menu__hint">Печать QR-карточек: открой <b>tools/qr-print.html</b></p>' +
+          '<p class="menu__hint">Коды друзья называют вслух — печатать QR-карточки не нужно.</p>' +
         '</details>' +
       '</div>'
     );
@@ -869,6 +1248,7 @@ window.UI = (function () {
       crewCount: document.getElementById('hud-crew-count'),
       glyphs: document.getElementById('hud-glyphs'),
       red: document.getElementById('hud-red'),
+      bounty: document.getElementById('hud-bounty'),
       location: document.getElementById('hud-location'),
       distance: document.getElementById('hud-distance'),
       bar: document.getElementById('hud-progress'),
@@ -897,7 +1277,9 @@ window.UI = (function () {
     openModal: openModal,
     closeModal: closeModal,
     openScanner: openScanner,
+    openCodeEntry: openCodeEntry,
     openMenu: openMenu,
+    openMap: openMap,
     stopScanner: stopScanner,
     confetti: confetti,
     cinemaNext: function () { Cinema.nextVideo(); },

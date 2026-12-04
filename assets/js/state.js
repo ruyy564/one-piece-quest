@@ -22,6 +22,17 @@ window.Store = (function () {
       collected: [],
       codes: [],
       watched: [],
+      // сюжетный слой
+      bounty: 0,
+      rank: 'Пират без команды',
+      keywords: [],
+      coords: [],
+      ship: false,
+      trust: 0,
+      choice: -1,
+      puzzleIndex: 0,
+      puzzleSolved: 0,
+      penalties: 0,
       startedAt: Date.now(),
       finished: false
     };
@@ -33,10 +44,38 @@ window.Store = (function () {
       if (!raw) return fresh();
       const saved = JSON.parse(raw);
       if (!saved || saved.v !== 1) return fresh();
-      return Object.assign(fresh(), saved);
+      const data = Object.assign(fresh(), saved);
+      migrate(data);
+      return data;
     } catch (err) {
       return fresh();
     }
+  }
+
+  /**
+   * Мягкая миграция при изменении списка сцен (например, добавили главу с кораблём):
+   * если текущая сцена уже пройдена — сдвигаемся к первой непройденной.
+   * Стадию «награда» не трогаем: иначе игрок не увидит экран награды после перезагрузки.
+   */
+  function migrate(data) {
+    if (data.stage === 'reward') return;
+    const collected = data.collected || [];
+
+    function passed(scene) {
+      if (!scene) return false;
+      if (scene.kind === 'station') return collected.indexOf(scene.id) !== -1;
+      if (scene.kind === 'ship') {
+        return scenes.some(function (x) {
+          return x.kind === 'station' && x.order > scene.order && collected.indexOf(x.id) !== -1;
+        });
+      }
+      return false;
+    }
+
+    let idx = Math.min(Number(data.sceneIndex) || 0, scenes.length - 1);
+    let guard = 0;
+    while (idx < scenes.length - 1 && guard++ < scenes.length && passed(scenes[idx])) idx++;
+    data.sceneIndex = idx;
   }
 
   let data = load();
@@ -89,6 +128,35 @@ window.Store = (function () {
   function markWatched(id) {
     if (!id || isWatched(id)) return;
     data.watched.push(id);
+    save();
+  }
+
+  /** Сохранить поля сюжета: награда, доверие, выбор, прогресс загадки. */
+  function patch(fields) {
+    Object.keys(fields || {}).forEach(function (key) { data[key] = fields[key]; });
+    save();
+  }
+
+  function addKeyword(word) {
+    if (!word) return;
+    if (data.keywords.indexOf(word) === -1) data.keywords.push(word);
+    save();
+  }
+
+  function setBounty(amount, rank) {
+    if (typeof amount === 'number' && amount > data.bounty) data.bounty = amount;
+    if (rank) data.rank = rank;
+    save();
+  }
+
+  function addPenalty() {
+    data.penalties = (data.penalties || 0) + 1;
+    save();
+  }
+
+  function addCoord(letter) {
+    if (!letter) return;
+    if (data.coords.indexOf(letter) === -1) data.coords.push(letter);
     save();
   }
 
@@ -175,13 +243,16 @@ window.Store = (function () {
     if (data.sceneIndex < scenes.length - 1) {
       data.sceneIndex += 1;
       data.stage = stageFor(currentScene());
+      data.choice = -1;
+      data.puzzleIndex = 0;
+      data.puzzleSolved = 0;
       if (lastScene()) data.finished = true;
       save();
     }
     return currentScene();
   }
 
-  /** Пропуск текущей станции (для организатора / отладки). */
+  /** Пропуск текущей станции (для организатора / отладки). Награда начисляется. */
   function skipCurrent() {
     const current = currentScene();
     if (!current) return currentScene();
@@ -189,6 +260,11 @@ window.Store = (function () {
       data.collected.push(current.id);
       if (data.codes.indexOf(normalize(current.qr.code)) === -1) {
         data.codes.push(normalize(current.qr.code));
+      }
+      const quest = (window.QUEST && window.QUEST.stations && window.QUEST.stations[current.id]) || null;
+      if (quest) {
+        setBounty(quest.bounty, quest.rank);
+        if (quest.puzzle && quest.puzzle.fragment) addCoord(quest.puzzle.fragment);
       }
     }
     return next();
@@ -223,6 +299,11 @@ window.Store = (function () {
     isCollected: isCollected,
     isWatched: isWatched,
     markWatched: markWatched,
+    patch: patch,
+    addKeyword: addKeyword,
+    addCoord: addCoord,
+    setBounty: setBounty,
+    addPenalty: addPenalty,
     stageFor: stageFor,
     setStage: setStage,
     next: next,
